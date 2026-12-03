@@ -12,7 +12,7 @@ Scope: 36-hour hackathon MVP. MOCK_MODE is the default locally; real Bedrock Nov
 
 ## Backend
 
-- Python 3.12, FastAPI, Pydantic v2.
+- Python 3.12+, FastAPI, Pydantic v2.
 - Strands Agents SDK: one agent per module (Senior, Scam, Scan) plus an orchestrator.
 - Amazon Bedrock with Amazon Nova Lite for vision and reasoning. Confirm the current model ID and the Strands `BedrockModel` configuration with the AWS Documentation MCP before writing `design.md`.
 - Tests: pytest and Hypothesis.
