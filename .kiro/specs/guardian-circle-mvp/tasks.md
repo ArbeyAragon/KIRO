@@ -12,7 +12,7 @@ Scope: 36-hour hackathon MVP. MOCK_MODE is the default locally; real Bedrock Nov
 
 ## Tasks
 
-- [ ] 1. Backend skeleton with MOCK_MODE and health endpoint
+- [x] 1. Backend skeleton with MOCK_MODE and health endpoint
   - Create `backend/` with `pyproject.toml` (Python 3.12+), FastAPI app, `config.py` using pydantic-settings, and the env variables from design section 4.2 (`MOCK_MODE` defaults to true).
   - Add a stub `AIAdapter` that returns mock data and exposes the current mode and last source.
   - Implement `GET /health` returning `{ status, mode, last_source }`.
