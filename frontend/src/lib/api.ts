@@ -18,6 +18,29 @@ export interface AlertResponse {
   type: string;
 }
 
+export interface ResultSource {
+  kind: "mock" | "real" | "fallback";
+  label: "Demo result" | "Live AI";
+  message: string | null;
+  model_id: string | null;
+}
+
+export interface ScamCheckResponse {
+  id: string;
+  risk: "low" | "medium" | "high";
+  rule_hits: string[];
+  summary: string;
+  warning_signs: string[];
+  recommended_action: string;
+  source: ResultSource;
+}
+
+export interface ActionResponse {
+  id: string;
+  status: string;
+  kind: string;
+}
+
 export async function apiGet<T>(path: string): Promise<T> {
   const response = await fetch(`${API_BASE_URL}${path}`, {
     headers: { Accept: "application/json" },

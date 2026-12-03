@@ -44,6 +44,30 @@
     "close": "Close",
     "done": "Done"
   },
+  "scam": {
+    "title": "Scam Shield",
+    "intro": "Paste a suspicious message. Guardian Circle checks common warning signs and explains what to do next.",
+    "label": "Message to check",
+    "characters": "{{count}} of 5,000 characters",
+    "required": "Enter a message to check.",
+    "tooLong": "The message must be 5,000 characters or fewer.",
+    "check": "Check this message",
+    "checking": "Checking…",
+    "checkFailed": "We could not check this message. Try again.",
+    "risk": {
+      "low": "No strong warning signs",
+      "medium": "Some warning signs",
+      "high": "High risk"
+    },
+    "ruleEvidence": "Deterministic checks found {{count}} warning sign(s).",
+    "warningSigns": "Warning signs",
+    "nextStep": "Recommended next step",
+    "askFamily": "Ask my family for help",
+    "retryFamily": "Try asking my family again",
+    "familyCreated": "Added to your Care Circle Action Board.",
+    "familyFailed": "The Action was not created. Try again.",
+    "actionTitle": "Help me check a suspicious message"
+  },
   "placeholder": {
     "scam": "Scam Shield is coming next.",
     "scan": "SafeHome Scan is coming next.",

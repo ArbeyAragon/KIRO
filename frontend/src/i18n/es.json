@@ -44,6 +44,30 @@
     "close": "Cerrar",
     "done": "Listo"
   },
+  "scam": {
+    "title": "Escudo contra estafas",
+    "intro": "Pega un mensaje sospechoso. Guardian Circle revisa señales comunes y explica qué hacer.",
+    "label": "Mensaje para revisar",
+    "characters": "{{count}} de 5.000 caracteres",
+    "required": "Escribe un mensaje para revisarlo.",
+    "tooLong": "El mensaje debe tener 5.000 caracteres o menos.",
+    "check": "Revisar este mensaje",
+    "checking": "Revisando…",
+    "checkFailed": "No pudimos revisar este mensaje. Inténtalo de nuevo.",
+    "risk": {
+      "low": "Sin señales de alerta claras",
+      "medium": "Algunas señales de alerta",
+      "high": "Riesgo alto"
+    },
+    "ruleEvidence": "Las comprobaciones deterministas encontraron {{count}} señal(es).",
+    "warningSigns": "Señales de alerta",
+    "nextStep": "Siguiente paso recomendado",
+    "askFamily": "Pedir ayuda a mi familia",
+    "retryFamily": "Intentar pedir ayuda de nuevo",
+    "familyCreated": "Se agregó al panel de acciones de tu círculo de cuidado.",
+    "familyFailed": "La acción no se creó. Inténtalo de nuevo.",
+    "actionTitle": "Ayúdame a revisar un mensaje sospechoso"
+  },
   "placeholder": {
     "scam": "El escudo contra estafas estará listo pronto.",
     "scan": "La revisión del hogar estará lista pronto.",

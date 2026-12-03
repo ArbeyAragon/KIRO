@@ -2,6 +2,7 @@ import { BrowserRouter, Route, Routes } from "react-router-dom";
 
 import { Layout } from "./components/Layout";
 import { PlaceholderPage } from "./pages/PlaceholderPage";
+import { ScamShield } from "./pages/ScamShield";
 import { SeniorHome } from "./pages/SeniorHome";
 import "./styles/tokens.css";
 
@@ -10,10 +11,7 @@ export function AppRoutes() {
     <Routes>
       <Route element={<Layout />}>
         <Route index element={<SeniorHome />} />
-        <Route
-          path="scam"
-          element={<PlaceholderPage titleKey="nav.scam" bodyKey="placeholder.scam" />}
-        />
+        <Route path="scam" element={<ScamShield />} />
         <Route
           path="scan"
           element={<PlaceholderPage titleKey="nav.scan" bodyKey="placeholder.scan" />}

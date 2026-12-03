@@ -58,7 +58,7 @@ Scope: 36-hour hackathon MVP. MOCK_MODE is the default locally; real Bedrock Nov
   - **Tests added:** known fictional scam/legitimate examples, 1-5,000 character validation, rule floor cannot be lowered, no "safe" copy. Hypothesis with arbitrary/injected instructions proves schema remains fixed and analysis creates zero Actions. Invalid model output is never returned as `source.kind=real` or silently converted to a live low result.
   - _Requirements: 2.1-2.9, 2.12, 6.1-6.7_
 
-- [ ] 7. Scam Shield UI and explicit family Action
+- [x] 7. Scam Shield UI and explicit family Action
   - Replace placeholder with text area, counter, result, deterministic rule evidence, warning signs, recommended step and mandatory Source badge/fallback notice.
   - Low copy is "No strong warning signs found. Verify through an official channel." High risk shows "Ask my family for help"; this explicit action creates one detected Action with an idempotency key.
   - Do not add screenshot upload yet (P2 Task 18).
