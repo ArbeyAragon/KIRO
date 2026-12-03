@@ -66,7 +66,7 @@ Scope: 36-hour hackathon MVP. MOCK_MODE is the default locally; real Bedrock Nov
   - **Demo:** analyze injected/high-risk fictional text, see rules plus explanation, explicitly ask family, and see one detected Action.
   - _Requirements: 2.6-2.12, 4.1, 6.6, 6.7_
 
-- [ ] 8. Observation models, bounding boxes, index and sample data
+- [x] 8. Observation models, bounding boxes, index and sample data
   - Add Room, Scan and Observation schemas/tables. Validate bounding boxes in 0-1000 with positive width/height; reject rather than clamp invalid live output.
   - Implement Open observations index over unresolved severities. Rename all former score concepts; add exact illustrative disclaimer.
   - Add temporary `room_cluttered.jpg` and `room_safe.jpg` placeholders and deterministic Observations/bboxes from design 4.7. Replace/adjust when user photos arrive.

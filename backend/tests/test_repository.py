@@ -271,5 +271,13 @@ def test_initialize_safely_migrates_existing_task_4_database(tmp_path) -> None:
             row[1]
             for row in connection.execute("PRAGMA table_info(alerts)")
         }
-    assert {"actions", "action_history", "idempotency_records"} <= table_names
+    assert {
+        "actions",
+        "action_history",
+        "idempotency_records",
+        "rooms",
+        "scans",
+        "observations",
+        "scam_checks",
+    } <= table_names
     assert "idempotency_key" in alert_columns

@@ -4,7 +4,7 @@ from datetime import datetime, timezone
 from enum import StrEnum
 from uuid import UUID
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 
 class AlertType(StrEnum):
@@ -262,3 +262,78 @@ class ScamCheckResponse(BaseModel):
     warning_signs: list[str]
     recommended_action: str
     source: ResultSource
+
+
+class RoomZone(StrEnum):
+    """Coarse location used only by the approximate room layout."""
+
+    FLOOR_CENTER = "floor_center"
+    FLOOR_LEFT = "floor_left"
+    FLOOR_RIGHT = "floor_right"
+    FLOOR_BACK = "floor_back"
+    WALL_LEFT = "wall_left"
+    WALL_RIGHT = "wall_right"
+    WALL_BACK = "wall_back"
+    DOORWAY = "doorway"
+    STAIRS = "stairs"
+
+
+class ObservationType(StrEnum):
+    """Normalized room Observation categories."""
+
+    LOOSE_RUG = "loose_rug"
+    CLUTTER = "clutter"
+    CABLE = "cable"
+    POOR_LIGHTING = "poor_lighting"
+    UNSTABLE_FURNITURE = "unstable_furniture"
+    OTHER = "other"
+
+
+class BoundingBox(BaseModel):
+    """Normalized image coordinates with positive area."""
+
+    x1: int = Field(ge=0, le=1000)
+    y1: int = Field(ge=0, le=1000)
+    x2: int = Field(ge=0, le=1000)
+    y2: int = Field(ge=0, le=1000)
+
+    @model_validator(mode="after")
+    def require_positive_area(self) -> "BoundingBox":
+        if self.x1 >= self.x2 or self.y1 >= self.y2:
+            raise ValueError("Bounding box must have positive width and height.")
+        return self
+
+
+class Room(BaseModel):
+    """Stable identity used to compare scans over time."""
+
+    id: UUID
+    senior_id: str
+    name: str = Field(min_length=1, max_length=100)
+    created_at: datetime
+    is_seed: bool = False
+
+
+class Observation(BaseModel):
+    """One human-reviewable model observation."""
+
+    id: UUID
+    scan_id: UUID
+    type: ObservationType
+    severity: int = Field(ge=1, le=5)
+    position: RoomZone
+    bbox: BoundingBox
+    fix: str = Field(min_length=1, max_length=500)
+    fingerprint: str = Field(min_length=1, max_length=128)
+
+
+class Scan(BaseModel):
+    """Persisted room analysis and honest provenance."""
+
+    id: UUID
+    room_id: UUID
+    previous_scan_id: UUID | None = None
+    image_path: str
+    open_observations_index: int = Field(ge=0, le=100)
+    source: ResultSource
+    created_at: datetime

@@ -94,14 +94,37 @@ class SQLiteRepository:
                     created_at TEXT NOT NULL,
                     is_seed INTEGER NOT NULL DEFAULT 0
                 );
-                CREATE TABLE IF NOT EXISTS scans (
-                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                CREATE TABLE IF NOT EXISTS rooms (
+                    id TEXT PRIMARY KEY,
                     senior_id TEXT NOT NULL REFERENCES seniors(id) ON DELETE CASCADE,
+                    name TEXT NOT NULL,
+                    created_at TEXT NOT NULL,
+                    is_seed INTEGER NOT NULL DEFAULT 0
+                );
+                CREATE TABLE IF NOT EXISTS scans (
+                    id TEXT PRIMARY KEY,
+                    room_id TEXT NOT NULL REFERENCES rooms(id) ON DELETE CASCADE,
+                    previous_scan_id TEXT REFERENCES scans(id),
                     image_path TEXT NOT NULL,
-                    score INTEGER NOT NULL CHECK(score BETWEEN 0 AND 100),
-                    hazards_json TEXT NOT NULL,
-                    source TEXT NOT NULL,
+                    open_observations_index INTEGER NOT NULL
+                        CHECK(open_observations_index BETWEEN 0 AND 100),
+                    source_json TEXT NOT NULL,
                     created_at TEXT NOT NULL
+                );
+                CREATE TABLE IF NOT EXISTS observations (
+                    id TEXT PRIMARY KEY,
+                    scan_id TEXT NOT NULL REFERENCES scans(id) ON DELETE CASCADE,
+                    type TEXT NOT NULL,
+                    severity INTEGER NOT NULL CHECK(severity BETWEEN 1 AND 5),
+                    position TEXT NOT NULL,
+                    x1 INTEGER NOT NULL CHECK(x1 BETWEEN 0 AND 1000),
+                    y1 INTEGER NOT NULL CHECK(y1 BETWEEN 0 AND 1000),
+                    x2 INTEGER NOT NULL CHECK(x2 BETWEEN 0 AND 1000),
+                    y2 INTEGER NOT NULL CHECK(y2 BETWEEN 0 AND 1000),
+                    fix TEXT NOT NULL,
+                    fingerprint TEXT NOT NULL,
+                    CHECK(x1 < x2),
+                    CHECK(y1 < y2)
                 );
                 CREATE TABLE IF NOT EXISTS scam_checks (
                     id TEXT PRIMARY KEY,
@@ -178,6 +201,55 @@ class SQLiteRepository:
                     ON action_history(action_id, created_at, id);
                 """
             )
+            scan_columns = {
+                row["name"]
+                for row in connection.execute("PRAGMA table_info(scans)").fetchall()
+            }
+            if "room_id" not in scan_columns:
+                connection.execute("DROP TABLE IF EXISTS observations")
+                legacy_exists = connection.execute(
+                    """
+                    SELECT 1 FROM sqlite_master
+                    WHERE type = 'table' AND name = 'scans_task2_legacy'
+                    """
+                ).fetchone()
+                if legacy_exists is None:
+                    connection.execute(
+                        "ALTER TABLE scans RENAME TO scans_task2_legacy"
+                    )
+                else:
+                    connection.execute("DROP TABLE scans")
+                connection.executescript(
+                    """
+                    CREATE TABLE scans (
+                        id TEXT PRIMARY KEY,
+                        room_id TEXT NOT NULL
+                            REFERENCES rooms(id) ON DELETE CASCADE,
+                        previous_scan_id TEXT REFERENCES scans(id),
+                        image_path TEXT NOT NULL,
+                        open_observations_index INTEGER NOT NULL
+                            CHECK(open_observations_index BETWEEN 0 AND 100),
+                        source_json TEXT NOT NULL,
+                        created_at TEXT NOT NULL
+                    );
+                    CREATE TABLE observations (
+                        id TEXT PRIMARY KEY,
+                        scan_id TEXT NOT NULL
+                            REFERENCES scans(id) ON DELETE CASCADE,
+                        type TEXT NOT NULL,
+                        severity INTEGER NOT NULL CHECK(severity BETWEEN 1 AND 5),
+                        position TEXT NOT NULL,
+                        x1 INTEGER NOT NULL CHECK(x1 BETWEEN 0 AND 1000),
+                        y1 INTEGER NOT NULL CHECK(y1 BETWEEN 0 AND 1000),
+                        x2 INTEGER NOT NULL CHECK(x2 BETWEEN 0 AND 1000),
+                        y2 INTEGER NOT NULL CHECK(y2 BETWEEN 0 AND 1000),
+                        fix TEXT NOT NULL,
+                        fingerprint TEXT NOT NULL,
+                        CHECK(x1 < x2), CHECK(y1 < y2)
+                    );
+                    """
+                )
+
             alert_columns = {
                 row["name"]
                 for row in connection.execute(
@@ -521,7 +593,9 @@ class SQLiteRepository:
             connection.execute("DELETE FROM action_history")
             connection.execute("DELETE FROM actions")
             connection.execute("DELETE FROM scam_checks")
+            connection.execute("DELETE FROM observations")
             connection.execute("DELETE FROM scans")
+            connection.execute("DELETE FROM rooms")
             connection.execute("DELETE FROM alerts")
             connection.execute("DELETE FROM moods")
             connection.execute("DELETE FROM seniors")
