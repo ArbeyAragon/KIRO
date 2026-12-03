@@ -1,131 +1,173 @@
 # Implementation Plan: Guardian Circle MVP
 
+**Positioning:** AI-powered, human-centered, closed-loop protection for independent living. Make the invisible visible.
+
 Scope: 36-hour hackathon MVP. MOCK_MODE is the default locally; real Bedrock Nova in the cloud with MOCK fallback.
 
-## Conventions
+## Priority and execution rules
 
-- Everything is written in English (code, comments, docs, commits). Only the UI has an EN/ES switch.
-- Tasks 1 to 3 give a running app end to end (backend, database, frontend talking to the API). From task 4 on, each task adds one demoable slice.
-- Every UI task adds its strings to both `en.json` and `es.json`, so the i18n parity test (task 14) never has a backlog.
-- After each task: run the whole test suite, start both services in MOCK_MODE, check the slice in the browser, and make one small commit.
-- Never create AWS resources, deploy, or call real Bedrock without the user's explicit confirmation. Deployment is outside this spec (see "After the MVP").
+- **P0 must ship:** Tasks 1-13 and 16. If time is short after Task 13, jump directly to Task 16.
+- **P1 improves evidence and accessibility:** Task 14 subtasks and Task 15 subtasks. Trim these before any P0 task.
+- **P2 is optional:** Tasks 17-18.
+- Tasks 1-3 are complete and remain complete after this review.
+- Every implementation task/subtask is one commit. Run its listed tests and the existing suite before checking it off. Never check off a failing task.
+- All files, code, docs and commits are English. Only localized UI resources contain Spanish.
+- Never create AWS resources, deploy, run paid Bedrock inference or run the real-mode evaluation without explicit user confirmation.
+- Before Task 13's first real Bedrock call, stop and ask the user.
 
-## Tasks
+## Completed foundation
 
 - [x] 1. Backend skeleton with MOCK_MODE and health endpoint
-  - Create `backend/` with `pyproject.toml` (Python 3.12+), FastAPI app, `config.py` using pydantic-settings, and the env variables from design section 4.2 (`MOCK_MODE` defaults to true).
-  - Add a stub `AIAdapter` that returns mock data and exposes the current mode and last source.
-  - Implement `GET /health` returning `{ status, mode, last_source }`.
-  - Add CORS for the configured origins and the standard error shape `{ error: { code, message } }`.
-  - Add `.env.example` (no secrets).
-  - **Tests:** pytest for `/health`; settings defaults (`MOCK_MODE` true, model IDs); `MOCK_MODE=false` is reported as `mode: "real"`; error shape for an unknown route.
-  - _Requirements: 6.1, 6.3, 6.6, 6.7_
+  - FastAPI app, environment configuration, AI Adapter boundary, CORS, standard error envelope and `/health`.
+  - **Tests added:** settings defaults, mock/real health states and 404 error shape.
+  - _Requirements: 6.1, 6.8, 6.9_
 
-- [x] 2. Repository, SQLite and demo data
-  - Define the `Repository` protocol and the SQLite implementation with the tables `seniors`, `alerts`, `moods`, `scans` (design 4.7), created on startup.
-  - Implement the deterministic `seed_demo()` and `reset_demo()` (design 4.8): one demo Senior, 7 days of moods, about 5 alerts of different types and statuses, using `is_seed`.
-  - Run the seed on startup. Add `GET /api/senior`, `GET /api/alerts`, `GET /api/moods` and `POST /api/demo/reset`.
-  - **Tests:** pytest for seed on empty database; seed idempotency; reset removes user-created rows and restores seed rows; endpoints return newest first. Hypothesis: seeding twice, in any number of repetitions, always gives the same data (deterministic and not duplicated).
-  - _Requirements: 4.1, 4.3, 8.1, 8.2, 8.3, 8.6_
+- [x] 2. Repository, SQLite and deterministic demo seed
+  - Repository protocol, SQLite schema, one demo Senior, Alerts, moods and reset endpoint. Later tasks extend the schema/seed with Rooms, scans and Actions.
+  - **Tests added:** seed content/order, idempotent deterministic seed (Hypothesis), reset and demo endpoints.
+  - _Requirements: 9.1, 9.2, 9.3, 9.4_
 
 - [x] 3. Frontend skeleton running end to end
-  - Create `frontend/` with Vite, React 18, TypeScript (strict), Vitest, Testing Library and `react-i18next` (EN and ES files with the first keys).
-  - Add the router and layout, bottom navigation with four large labelled buttons (Home, Scam Shield, Scan, Dashboard), the `api.ts` client with a Vite dev proxy to the backend, and the design tokens (20px base font, 64px targets, standard and high-contrast themes).
-  - Add `ModeIndicator` (reads `/health`), `DemoBanner` (reads `/api/senior`) and a Senior Home shell that shows the Senior name from the API.
-  - Add a root `scripts/dev.sh` (or `Makefile`) that starts backend and frontend in MOCK_MODE, and a short "Run locally" section in a temporary README.
-  - **Tests:** Vitest for App render, navigation links, `ModeIndicator` showing mock mode from a mocked `/health`, `DemoBanner` visible, and the base font size and button size tokens.
-  - **Demo:** both services start with one command and the browser shows the Senior Home with the "Demo" label and "Mock AI" indicator.
-  - _Requirements: 1.1, 6.6, 8.5_
+  - React/Vite/TypeScript shell, routes, EN/ES resource foundation, Senior design tokens, health/Demo indicators, API proxy and local start script.
+  - **Tests added:** connected shell, navigation, Mock AI/Demo labels, 20px/64px tokens; production build and dependency audit.
+  - _Requirements: 1.1, 6.6, 9.4_
 
-- [ ] 4. SOS button and caregiver alert
-  - Backend: `POST /api/sos` creates an `sos` Alert.
-  - Frontend: `SosButton` fixed and visible on every Senior screen with a text label; `SosConfirmDialog` with "Yes, send help" and "Cancel", initial focus on Cancel; `aria-live` confirmation; emergency-services notice; calm message and reminder to call local emergency services when the server is unreachable.
-  - Add the shared `EthicsNotice` component.
-  - **Tests:** pytest for `POST /api/sos` (creates exactly one alert, newest first in the list); Vitest for confirm sends one request, cancel sends none, focus starts on Cancel, notice shown, button visible on all routes.
-  - _Requirements: 1.2, 1.3, 1.4, 1.5, 1.6, 7.1, 7.5_
+## P0 closed-loop MVP
 
-- [ ] 5. Daily mood check-in
-  - Backend: `POST /api/mood` stores the mood and returns an acknowledgement via the Senior agent path of the adapter (mock messages in EN and ES, no medical advice); mood 1 creates a `low_mood` Alert. Add the `source` field.
-  - Frontend: `MoodCheckin` with five labelled options (text plus icon), kind acknowledgement in a live region.
-  - **Tests:** pytest for storing a mood, validation of values outside 1 to 5 (422), `low_mood` alert only for 1; Hypothesis: for every value in 1 to 5 the response has a non-empty message and an alert exists if and only if the value is 1. Vitest for options, submit and acknowledgement.
-  - _Requirements: 1.7, 1.8, 1.9, 6.2_
+- [ ] 4. Honest SOS delivery with idempotency
+  - Extend Alerts with unique idempotency keys and add the repository lookup/return path.
+  - Implement `POST /api/sos`: persist one Alert and return `{ alert, delivery: "persisted" }`; the same key returns the same body.
+  - Add fixed SOS, confirmation dialog and delivery state. Show "Sent to your Care Circle" only after the confirmed response. For network, timeout or offline failure show "Not sent – call emergency services now: 000"; explain that Care Circle means this dashboard, not emergency services.
+  - Add shared `EthicsNotice`.
+  - **Tests added:** pytest success and duplicate retries create exactly one Alert; missing/malformed key; newest-first feed. Vitest confirm/cancel, initial focus on Cancel, offline and rejected request states, and property/test assertion that delivered copy never appears without a backend confirmation containing an Alert ID.
+  - _Requirements: 1.2-1.9, 9.5_
 
-- [ ] 6. Speech hooks and Read aloud on Senior Home
-  - Implement `useSpeechSynthesis` and `ReadAloudButton` (hidden when unsupported, second press stops, language mapping EN to `en-US` and ES to `es-ES`). Add it to Senior Home to read the main screen text.
-  - Implement `useSpeechRecognition` (used later by Scam Shield) with the same support detection.
-  - **Tests:** Vitest with a mocked `speechSynthesis`: speaks the expected text and language, stops on the second press, button not rendered when unsupported; recognition hook reports `supported: false` when the API is absent and exposes errors on permission denial.
-  - _Requirements: 1.10, 1.11, 1.12, 2.9, 2.10, 2.11, 7.7, 7.8, 7.9_
+- [ ] 5. Closed-loop Action domain, history and transition API
+  - Add `actions`, `action_history` and `idempotency_records`; extend repository protocol and deterministic seed with Pending, Resolved and Verified demo Actions.
+  - Implement the ordered state machine and terminal dismissal in `services/actions.py`.
+  - Implement explicit Action creation, list/detail and transition endpoints. Agents receive no write tools.
+  - Require actor/evidence rules; hazard verification is unavailable until Task 12. Scam verification requires a Caregiver note describing the official channel.
+  - **Tests added:** repository/API tests for create/list/history; 409 and no mutation for invalid transitions; immutable ordered history. Hypothesis generates statuses/transitions and proves only the allowed flow succeeds. Retrying create or transition with the same key never duplicates an Action or history entry.
+  - _Requirements: 4.1-4.11, 9.1, 9.5_
 
-- [ ] 7. Care Dashboard
-  - Backend: `PATCH /api/alerts/{id}/ack` (404 for unknown IDs).
-  - Frontend: `Dashboard` page with `AlertFeed` (type, timestamp, status, "Acknowledge" button), `MoodList` (date and label), and friendly empty states; refresh button and refresh on mount.
-  - **Tests:** pytest for acknowledge (status changes, 404, idempotent); Vitest for feed order, acknowledging updates the row, empty state. Manual demo: press SOS, open the dashboard, see the new alert at the top.
-  - _Requirements: 4.1, 4.2, 4.3, 4.4, 4.5_
+- [ ] 6. Scam Shield rule engine, injection boundary and API
+  - Add deterministic rules for urgency, codes/passwords, bank details, gift card/crypto and links, with the documented risk floor.
+  - Add `scam_checks` storage using input hash and redacted excerpt. Implement `POST /api/scam/check`; it cannot create Actions or Alerts.
+  - Add deterministic EN/ES demo results and Source object. Define the no-warning copy exactly and never use "safe".
+  - Build the Strands prompt boundary/schema now, but use fake/no-network model calls until Task 13. JSON-encode and nonce-delimit untrusted text; Scam agent tools remain empty.
+  - **Tests added:** known fictional scam/legitimate examples, 1-5,000 character validation, rule floor cannot be lowered, no "safe" copy. Hypothesis with arbitrary/injected instructions proves schema remains fixed and analysis creates zero Actions. Invalid model output is never returned as `source.kind=real` or silently converted to a live low result.
+  - _Requirements: 2.1-2.9, 2.12, 6.1-6.7_
 
-- [ ] 8. Scam Shield backend
-  - Add the Scam agent path in the adapter: deterministic keyword-rule mock (urgent payment words, gift cards, links, requests for codes or passwords, "grandchild in trouble"), Pydantic `ScamResult` validation.
-  - Implement `POST /api/scam/check` (422 for empty or over 5,000 characters, no AI call) and `POST /api/scam/notify` (creates a `scam_high` Alert, excerpt cut to 200 characters).
-  - Mock results exist in EN and ES.
-  - **Tests:** pytest for validation errors, notify, mock results for known samples (obvious scam gives high, harmless message gives low). Hypothesis: for any input text the risk is always low, medium or high, and a non-low result always has at least one red flag and an action.
-  - _Requirements: 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 6.2_
+- [ ] 7. Scam Shield UI and explicit family Action
+  - Replace placeholder with text area, counter, result, deterministic rule evidence, warning signs, recommended step and mandatory Source badge/fallback notice.
+  - Low copy is "No strong warning signs found. Verify through an official channel." High risk shows "Ask my family for help"; this explicit action creates one detected Action with an idempotency key.
+  - Do not add screenshot upload yet (P2 Task 18).
+  - **Tests added:** submit/render all risk levels, source labels, exact low copy, fallback warning, high-only family button, double click/retry produces one Action, and pasting/submitting alone never calls Action creation.
+  - **Demo:** analyze injected/high-risk fictional text, see rules plus explanation, explicitly ask family, and see one detected Action.
+  - _Requirements: 2.6-2.12, 4.1, 6.6, 6.7_
 
-- [ ] 9. Scam Shield UI
-  - Frontend: `ScamShield` page with a large text area, character counter, submit button, `RiskBadge` (text plus shape, not color alone), red flags list, recommended action, "Notify my caregiver" button for high risk, `ReadAloudButton` for the result, `DictationButton` filling the text area (hidden when unsupported), and the `EthicsNotice`.
-  - **Tests:** Vitest for submit and result rendering, empty and too-long errors, notify button only for high risk, dictation button hidden when unsupported and fills the text when supported (mocked), read-aloud content includes risk, flags and action.
-  - **Demo:** paste a fake SMS, get a high-risk result, hear it read aloud, notify the caregiver, and see the alert in the dashboard.
-  - _Requirements: 2.1, 2.3, 2.6, 2.7, 2.8, 2.9, 2.10, 2.11, 7.1, 7.6_
+- [ ] 8. Observation models, bounding boxes, index and sample data
+  - Add Room, Scan and Observation schemas/tables. Validate bounding boxes in 0-1000 with positive width/height; reject rather than clamp invalid live output.
+  - Implement Open observations index over unresolved severities. Rename all former score concepts; add exact illustrative disclaimer.
+  - Add temporary `room_cluttered.jpg` and `room_safe.jpg` placeholders and deterministic Observations/bboxes from design 4.7. Replace/adjust when user photos arrive.
+  - **Tests added:** pinned sample Observations/index. Hypothesis: index always 0-100, resolving/dismissing an Observation never increases it, adding/increasing open severity never lowers it; validated bboxes always stay in 0-1000 and satisfy x1<x2/y1<y2, invalid boxes fail.
+  - _Requirements: 3.3, 3.4, 3.7-3.10_
 
-- [ ] 10. Safety score and sample room data
-  - Implement `services/scoring.py` with the weights from design 4.6.
-  - Add the placeholder images `room_cluttered.jpg` and `room_safe.jpg` in `backend/app/mock/samples/` (generated, flagged in the README until the user replaces them with real photos), the static route for them, and `GET /api/scan/samples`.
-  - Implement `mock/scan_samples.py` with the pinned hazard lists from design 4.3.1 (cluttered: 5 hazards, score 49; safe: 1 hazard, score 98; other uploads: hash modulo 3).
-  - **Tests:** pytest for exact score values of the two samples and the pinned hazards per sample; Hypothesis: score is always an integer from 0 to 100, no hazards gives 100, adding a hazard never raises the score, raising a severity never raises the score.
-  - _Requirements: 3.4, 3.8_
+- [ ] 9. SafeHome Scan API and persistence
+  - Implement Room creation/list and `POST /api/rooms/{room_id}/scans` for multipart JPEG/PNG or sample ID; validate 5 MB, MIME and magic bytes before AI.
+  - Persist image with UUID name, Scan, Observations, index and Source. Analysis has no Action side effect.
+  - Add Scan detail/list endpoints and deterministic upload hashing for demo results.
+  - **Tests added:** valid samples/uploads, spoofed extension, unsupported/oversize, unknown Room, stable persistence, valid Source and no Action creation. Invalid Nova JSON/bbox becomes labelled fallback, never a partial live scan.
+  - _Requirements: 3.1-3.4, 3.7-3.10, 6.2-6.7_
 
-- [ ] 11. SafeHome Scan API
-  - Implement `POST /api/scan` (multipart file or `sample_id`, `lang`): size limit 5 MB (413), JPEG or PNG only checked by magic bytes (415), UUID file names stored outside the web root, `scans` row saved, `unsafe_home` Alert when the score is below 50.
-  - Add the Scan agent path in the adapter with Pydantic `ScanResult` validation (types and zones from fixed enums, severity 1 to 5).
-  - **Tests:** pytest for valid upload, wrong type, spoofed extension, oversize, sample ID, alert created below 50 and not at or above 50; Hypothesis: any hazard list from the mock produces valid enum values and a score in range.
-  - _Requirements: 3.1, 3.2, 3.3, 3.4, 3.9, 6.2_
+- [ ] 10. Photo markers and Approximate room layout UI
+  - Build SafeHome page with Room selection, sample picker/upload, Source/fallback UI, Open observations index/disclaimer and accessible Observation list.
+  - Add SVG `viewBox="0 0 1000 1000"` numbered boxes/markers over the uploaded photo.
+  - Add react-three-fiber **Approximate room layout** with matching Observation numbers and coarse zone placement. Never use reconstruction, digital twin or safety certification copy.
+  - Show the open-observation count as the primary progress measure in plain words (for example, "5 open observations → 2 open observations"). State explicitly that lower is better and 0 means no open observations; keep the numeric index secondary.
+  - Each Observation offers explicit "Create action" and "Dismiss suggestion" controls; only Create calls the Action API.
+  - **Tests added:** shared numbering across photo/list/3D, exact layout/disclaimer labels, WebGL text fallback, source labels and create/dismiss side effects. fast-check: bbox-to-overlay conversion stays within 0-100%; any index formatter input is clamped/displayed as 0-100.
+  - **Demo:** analyze cluttered sample, see five matching markers, index 51, create one detected Action.
+  - _Requirements: 3.5-3.10, 4.1, 8.5_
 
-- [ ] 12. SafeHome Scan UI and 3D room twin
-  - Frontend: `SafeHomeScan` page with photo upload, "Use sample photo" picker, `ScoreGauge` (with `formatScore`), `HazardList` (text alternative), `RoomTwin` in react-three-fiber with the zone mapping from `hazardZones.ts`, markers with number and shape plus color, reduced-motion handling, `ReadAloudButton`, and the `EthicsNotice`.
-  - **Tests:** Vitest for upload validation messages, hazard list rendering, one marker per hazard with number labels, canvas `aria-label`, read-aloud text. fast-check: `formatScore` returns a clean string for any integer input and never throws. Unit test: every zone in the enum has coordinates.
-  - **Demo:** pick the cluttered sample, see five markers in the 3D room, score 49, and an `unsafe_home` alert in the dashboard.
-  - _Requirements: 3.3, 3.5, 3.6, 3.7, 3.8, 3.10, 7.1, 7.6_
+- [ ] 11. Care Dashboard Action Board and Alerts feed
+  - Replace dashboard placeholder with Pending, Resolved and Verified columns plus existing newest-first Alerts feed.
+  - Cards show exact status, kind, assignee, age, source link and valid next actions. Detail view shows immutable ordered history and confirmation dialogs.
+  - Add assignment/resolve/Scam verification flows; hazard verification remains re-scan only.
+  - **Tests added:** API filter/order and frontend column mapping, empty states, source links, history order, allowed buttons only, dismiss confirmation. fast-check: for every Action status, UI offers only transitions allowed by the state map.
+  - _Requirements: 4.2-4.10, 5.1-5.7_
 
-- [ ] 13. Real Bedrock path with fallback chain
-  - Implement the Strands agents (Senior, Scam, Scan) with `BedrockModel` from settings (`boto_client_config` timeout and retries), the JSON-only prompts with language and safety rules, and the `Orchestrator` router.
-  - Implement the adapter chain: primary model, then `BEDROCK_FALLBACK_MODEL_ID` on access or model-unavailable errors, then mock with `source="fallback"`. Report `model_used` in `/health`.
-  - **Tests:** pytest with fake agents (no network, no AWS calls): valid JSON gives `source="real"`; invalid JSON, schema violations and exceptions give `source="fallback"`; an access error on the primary model switches to the fallback model once; `MOCK_MODE=true` never constructs a Bedrock client. UI test: the `ModeIndicator` shows the fallback notice.
-  - **Manual check (needs user confirmation first):** read-only `aws sts get-caller-identity` and a model access check before any real call. A single real call costs money, so ask first.
-  - _Requirements: 6.2, 6.4, 6.5, 6.6, 6.7_
+- [ ] 12. Same-Room re-scan verification
+  - Add `previous_scan_id`, Observation fingerprint and matching service (same type plus IoU >=0.20 or same coarse zone).
+  - Re-scan resolved hazard Actions: absence in a successful same-Room scan transitions to verified with evidence; presence keeps resolved and appends a failed-verification history event. A fallback scan cannot verify non-demo data.
+  - Add minimal Re-scan entry point and verification outcome on SafeHome and Action detail. Full visual before/after is P1 Task 14.3.
+  - **Tests added:** same/different Room, before/after ordering, IoU boundaries, present/absent outcomes, immutable evidence links and fallback prohibition. Hypothesis: arbitrary valid boxes keep matching deterministic; a hazard Action reaches verified only through qualifying same-Room absence.
+  - _Requirements: 3.11-3.13, 4.9_
 
-- [ ] 14. Language switch EN/ES
-  - Frontend: `LanguageSwitch` on every screen, persistence in `localStorage`, browser language detection, fallback to English, `lang` sent to the backend, layout checked in Spanish.
-  - Backend: verify that every mock response exists in both languages.
-  - Wire up the manual "i18n sync" hook: it uses the key parity test to find and fill missing keys.
-  - **Tests:** Vitest for parity between `en.json` and `es.json` (same keys), switching without reload, persistence, English fallback for a missing key; pytest that every mock result has EN and ES text.
-  - _Requirements: 5.1, 5.2, 5.3, 5.4, 5.5_
+- [ ] 13. Real Bedrock path with honest fallback
+  - Add Strands Nova 2 Lite primary and Nova Lite model fallback with timeout/retries. Scam uses untrusted-data prompt and no tools; Scan requests validated Observations and bboxes.
+  - Implement Source contract for real/mock/fallback, `model_used` health state and prominent frontend fallback message.
+  - **Tests added (no AWS):** fake model valid output -> Live AI; access error -> Nova Lite; all errors/invalid JSON/schema/bbox -> Demo result plus exact fallback message; mock mode never constructs AWS client; deterministic scam rules still set the floor.
+  - **STOP before a real call:** ask the user. After approval, run read-only identity/model-access checks, then one minimal Scam and one image call; record result without secrets. Do not mark complete with an unlabelled failure.
+  - _Requirements: 2.2-2.6, 3.3-3.4, 6.1-6.9_
 
-- [ ] 15. Accessibility, safety and hardening pass
-  - Apply the high-contrast theme toggle everywhere, visible focus rings, landmarks, one `h1` per page, `prefers-reduced-motion`.
-  - Add the in-memory rate limiter (30 requests per minute per IP on POST routes) and make sure logs never contain full user text.
-  - Review every screen against `.kiro/steering/accessibility.md`.
-  - **Tests:** `jest-axe` on all four pages in both languages; size tests for base font 20px and 64px targets; keyboard test for the SOS flow; pytest for the rate limiter (429 after the limit) and for logging (no full text).
-  - _Requirements: 7.1, 7.3, 7.4, 7.5, 7.6, 6.7_
+## P1 support and evidence (trim before P0)
 
-- [ ] 16. Documentation, license and custom agent
-  - Write `README.md` (what it is, run locally in MOCK_MODE in under 5 minutes, real Bedrock instructions, sample photo note, privacy note about browser speech, test credentials: none needed), `docs/api.md`, `docs/kiro-usage.md` (honest account of steering, spec, hooks, MCP, property tests and the custom agent, with links into `.kiro/`) and an MIT `LICENSE`.
-  - Add `.kiro/agents/care-reviewer.json`, an agent that reviews changes against `accessibility.md` and `product.md` (kind tone, no medical advice).
-  - Confirm `.kiro` is not in `.gitignore`.
-  - Run the full test suite and a manual smoke test in MOCK_MODE on a fresh clone.
-  - **Tests:** none new; the full suite must pass.
-  - _Requirements: all_
+- [ ] 14.1 Minimal mood check-in
+  - Add five labelled choices, storage, kind acknowledgement and one idempotent low-mood Alert for value 1.
+  - **Tests added:** API 1-5 validation, Alert iff value 1, retry no duplicate; UI labels/live acknowledgement.
+  - _Requirements: 1.10, 1.11_
 
-## After the MVP (outside this spec, needs separate approval)
+- [ ] 14.2 Read aloud and Scam dictation
+  - Add progressive `speechSynthesis` on Senior Home, sourced Scam results and SafeHome results; second press stops. Add SpeechRecognition dictation that only fills text and never submits/creates an Action.
+  - **Tests added:** supported/unsupported/denied states, current language, stop behavior and no state-changing side effects.
+  - _Requirements: 1.12, 2.10, 2.13, 3.14, 8.6, 8.7_
 
-- Create the public GitHub repository and push (after user confirmation).
-- Write `AWS_DEPLOY.md` and deploy: Amplify or S3 for the frontend, App Runner or Lambda for the backend, real Bedrock Nova 2 Lite with Nova Lite fallback and MOCK fallback. Every step that creates resources or costs money needs explicit confirmation first.
-- Stretch goals: Meds & Routine, Nova Sonic voice, DynamoDB, Cognito.
-- Submission: demo video under 3 minutes, Devpost form, LinkedIn post with #KiroweenHackathon26.
+- [ ] 14.3 Before/after scan comparison
+  - Add side-by-side photos, matched/resolved/new numbered Observations and index delta for two scans of one Room.
+  - **Tests added:** comparison endpoint and UI ordering, same-Room validation, accessible labels, resolved/new marker mapping.
+  - _Requirements: 3.11-3.13_
+
+- [ ] 15.1 Scam evaluation script and report
+  - Add `backend/eval/run_eval.py`, fictional cases (~10 scam, ~10 legitimate), precision/recall/valid-JSON metrics and `docs/evaluation.md` writer. It must never create Actions/Alerts.
+  - **Tests added:** metric math including zero denominators, case count/categories, deterministic MOCK output and markdown generation. Real run requires user confirmation.
+  - _Requirements: 10.1-10.5_
+
+- [ ] 15.2 Accessibility hardening
+  - Review all screens against `.kiro/steering/accessibility.md`: high contrast, focus, landmarks, 20px/64px, reduced motion, live regions and text alternatives.
+  - **Tests added:** jest-axe on P0 routes, keyboard SOS/Action flows, focus after async states, size token checks and no color-only markers.
+  - _Requirements: 8.1-8.7_
+
+- [ ] 15.3 Public-demo rate limit and privacy logging
+  - Add configurable in-memory POST rate limit and ensure logs never contain full Scam text or image names supplied by users.
+  - **Tests added:** 429 after configured threshold, independent clients, health unaffected and secret/full-message absence in captured logs.
+  - _Requirements: 6.9_
+
+## P0 documentation and presentation
+
+- [ ] 16. Documentation, license, Kiro evidence and custom agent
+  - Write final `README.md`, `docs/api.md`, `docs/evaluation.md` (or clearly mark real evaluation pending), `docs/kiro-usage.md`, MIT `LICENSE` and `.kiro/agents/care-reviewer.json`.
+  - README covers MOCK_MODE, honest Source states, sample-photo replacement, approximate-layout/index limitations, browser speech privacy and local run in under 5 minutes.
+  - `docs/kiro-usage.md` records concrete evidence: steering/spec paths; the closed-loop, bbox, Source, prompt-injection and evaluation changes from the external acid-test review; which hooks ran and which failures they caught; Nova model facts verified through the AWS Documentation MCP; property tests; and at least one named bug found and fixed with Kiro (for example the Starlette 404 handler or Vitest DOM cleanup/build artifact issue).
+  - Confirm `.kiro/` is tracked. Run full suites, production build, dependency audit and fresh-clone MOCK_MODE smoke test.
+  - **Tests added:** no new product test; all existing tests/build/audit must pass. Validate documentation links/files with a small script or manual checklist.
+  - _Requirements: all; especially honest limitations and hackathon evidence_
+
+## P2 optional polish
+
+- [ ] 17. EN/ES switch polish
+  - Persist language, complete localized backend demo responses and check Spanish layout/overflow. Keep key parity mandatory even if this task is deferred.
+  - **Tests added:** EN/ES key parity, switch/persistence/fallback and both-language source/emergency/disclaimer copy.
+  - _Requirements: 7.1-7.5_
+
+- [ ] 18. Scam screenshot input through Nova vision
+  - Add optional JPEG/PNG screenshot input with the same limits, injection boundary, deterministic rules over extracted text, Source labels and no automatic Action.
+  - **Tests added:** image validation, mocked vision schema, fallback label and explicit-only Action creation.
+  - _Requirements: 2.14_
+
+## After local P0 (separate approval)
+
+- Create and push a public GitHub repository with `.kiro/` visible.
+- Write `AWS_DEPLOY.md` only after local P0 is verified. Deploy frontend to Amplify/S3 and backend to App Runner/Lambda only with explicit approval before every resource/cost action.
+- Cloud uses Nova 2 Lite, Nova Lite fallback and visibly labelled demo fallback; production persistence/auth extensions are DynamoDB, S3 and Cognito.
+- Record the public demo video (<3 minutes), complete Devpost, and optionally publish the LinkedIn post.
