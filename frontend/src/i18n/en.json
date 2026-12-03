@@ -1,0 +1,34 @@
+{
+  "app": {
+    "name": "Guardian Circle",
+    "tagline": "Independent living, never alone."
+  },
+  "nav": {
+    "home": "Home",
+    "scam": "Scam Shield",
+    "scan": "SafeHome Scan",
+    "dashboard": "Care Dashboard"
+  },
+  "home": {
+    "title": "Good morning, {{name}}",
+    "loading": "Preparing your home…",
+    "welcome": "Welcome home",
+    "intro": "What would you like to do?"
+  },
+  "status": {
+    "demo": "Demo",
+    "mock": "Mock AI",
+    "real": "Live AI",
+    "checking": "Checking AI…",
+    "offline": "Server unavailable"
+  },
+  "theme": {
+    "highContrast": "High contrast",
+    "standard": "Standard contrast"
+  },
+  "placeholder": {
+    "scam": "Scam Shield is coming next.",
+    "scan": "SafeHome Scan is coming next.",
+    "dashboard": "Your care dashboard is being prepared."
+  }
+}

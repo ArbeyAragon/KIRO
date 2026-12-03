@@ -1,0 +1,57 @@
+import { cleanup, render, screen } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import App from "./App";
+import tokens from "./styles/tokens.css?raw";
+
+const fetchMock = vi.fn<(input: RequestInfo | URL) => Promise<Response>>();
+
+beforeEach(() => {
+  fetchMock.mockImplementation(async (input) => {
+    const url = String(input);
+    if (url.endsWith("/health")) {
+      return Response.json({ status: "ok", mode: "mock", last_source: "mock" });
+    }
+    if (url.endsWith("/api/senior")) {
+      return Response.json({
+        id: "demo-senior",
+        name: "Margaret",
+        created_at: "2026-12-03T08:00:00+00:00",
+        demo: true,
+      });
+    }
+    return new Response(null, { status: 404 });
+  });
+  vi.stubGlobal("fetch", fetchMock);
+});
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+  document.documentElement.removeAttribute("data-theme");
+});
+
+describe("Guardian Circle shell", () => {
+  it("renders the connected Senior Home and status indicators", async () => {
+    render(<App />);
+
+    expect(await screen.findByRole("heading", { name: "Good morning, Margaret" })).toBeInTheDocument();
+    expect(await screen.findByText("Mock AI")).toBeInTheDocument();
+    expect(await screen.findByText("Demo")).toBeInTheDocument();
+  });
+
+  it("offers four large labelled navigation links", () => {
+    render(<App />);
+
+    expect(screen.getByRole("link", { name: "Home" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Scam Shield" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "SafeHome Scan" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Care Dashboard" })).toBeInTheDocument();
+  });
+
+  it("defines the required Senior-mode size tokens", () => {
+    expect(tokens).toContain("--font-size-base: 1.25rem");
+    expect(tokens).toContain("--touch-target-min: 4rem");
+    expect(tokens).toContain("min-height: var(--touch-target-min)");
+  });
+});

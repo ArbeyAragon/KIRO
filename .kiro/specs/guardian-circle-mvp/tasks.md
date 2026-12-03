@@ -28,7 +28,7 @@ Scope: 36-hour hackathon MVP. MOCK_MODE is the default locally; real Bedrock Nov
   - **Tests:** pytest for seed on empty database; seed idempotency; reset removes user-created rows and restores seed rows; endpoints return newest first. Hypothesis: seeding twice, in any number of repetitions, always gives the same data (deterministic and not duplicated).
   - _Requirements: 4.1, 4.3, 8.1, 8.2, 8.3, 8.6_
 
-- [ ] 3. Frontend skeleton running end to end
+- [x] 3. Frontend skeleton running end to end
   - Create `frontend/` with Vite, React 18, TypeScript (strict), Vitest, Testing Library and `react-i18next` (EN and ES files with the first keys).
   - Add the router and layout, bottom navigation with four large labelled buttons (Home, Scam Shield, Scan, Dashboard), the `api.ts` client with a Vite dev proxy to the backend, and the design tokens (20px base font, 64px targets, standard and high-contrast themes).
   - Add `ModeIndicator` (reads `/health`), `DemoBanner` (reads `/api/senior`) and a Senior Home shell that shows the Senior name from the API.

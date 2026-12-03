@@ -1,0 +1,34 @@
+{
+  "app": {
+    "name": "Guardian Circle",
+    "tagline": "Vida independiente, nunca en soledad."
+  },
+  "nav": {
+    "home": "Inicio",
+    "scam": "Escudo contra estafas",
+    "scan": "Revisión del hogar",
+    "dashboard": "Panel de cuidado"
+  },
+  "home": {
+    "title": "Buenos días, {{name}}",
+    "loading": "Preparando tu inicio…",
+    "welcome": "Te damos la bienvenida",
+    "intro": "¿Qué te gustaría hacer?"
+  },
+  "status": {
+    "demo": "Demostración",
+    "mock": "IA simulada",
+    "real": "IA en vivo",
+    "checking": "Revisando la IA…",
+    "offline": "Servidor no disponible"
+  },
+  "theme": {
+    "highContrast": "Alto contraste",
+    "standard": "Contraste estándar"
+  },
+  "placeholder": {
+    "scam": "El escudo contra estafas estará listo pronto.",
+    "scan": "La revisión del hogar estará lista pronto.",
+    "dashboard": "Estamos preparando tu panel de cuidado."
+  }
+}
