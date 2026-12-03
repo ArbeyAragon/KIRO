@@ -1,5 +1,6 @@
 """SQLite implementation of the Guardian Circle repository."""
 
+import json
 import sqlite3
 from collections.abc import Iterator
 from contextlib import contextmanager
@@ -20,6 +21,8 @@ from app.models import (
     NewAction,
     NewAlert,
     NewMood,
+    NewScamCheck,
+    ScamCheck,
     Senior,
 )
 from app.repo.base import ActionPersistenceConflict, ActionPersistenceNotFound
@@ -98,6 +101,18 @@ class SQLiteRepository:
                     score INTEGER NOT NULL CHECK(score BETWEEN 0 AND 100),
                     hazards_json TEXT NOT NULL,
                     source TEXT NOT NULL,
+                    created_at TEXT NOT NULL
+                );
+                CREATE TABLE IF NOT EXISTS scam_checks (
+                    id TEXT PRIMARY KEY,
+                    input_hash TEXT NOT NULL,
+                    excerpt TEXT NOT NULL,
+                    risk TEXT NOT NULL CHECK(risk IN ('low', 'medium', 'high')),
+                    rule_hits_json TEXT NOT NULL,
+                    summary TEXT NOT NULL,
+                    warning_signs_json TEXT NOT NULL,
+                    recommended_action TEXT NOT NULL,
+                    source_json TEXT NOT NULL,
                     created_at TEXT NOT NULL
                 );
                 CREATE TABLE IF NOT EXISTS actions (
@@ -273,6 +288,45 @@ class SQLiteRepository:
                 (limit,),
             ).fetchall()
         return [self._mood_from_row(row) for row in rows]
+
+    def add_scam_check(self, check: NewScamCheck) -> ScamCheck:
+        persisted = ScamCheck(id=uuid4(), **check.model_dump())
+        with self._connection() as connection:
+            connection.execute(
+                """
+                INSERT INTO scam_checks
+                    (id, input_hash, excerpt, risk, rule_hits_json, summary,
+                     warning_signs_json, recommended_action, source_json,
+                     created_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    str(persisted.id),
+                    persisted.input_hash,
+                    persisted.excerpt,
+                    persisted.risk.value,
+                    json.dumps(persisted.rule_hits),
+                    persisted.summary,
+                    json.dumps(persisted.warning_signs, ensure_ascii=False),
+                    persisted.recommended_action,
+                    persisted.source.model_dump_json(),
+                    persisted.created_at.isoformat(),
+                ),
+            )
+        return persisted
+
+    def get_scam_check(self, check_id: UUID) -> ScamCheck | None:
+        with self._connection() as connection:
+            row = connection.execute(
+                """
+                SELECT id, input_hash, excerpt, risk, rule_hits_json, summary,
+                       warning_signs_json, recommended_action, source_json,
+                       created_at
+                FROM scam_checks WHERE id = ?
+                """,
+                (str(check_id),),
+            ).fetchone()
+        return self._scam_check_from_row(row) if row else None
 
     def get_action(self, action_id: UUID) -> Action | None:
         with self._connection() as connection:
@@ -466,6 +520,7 @@ class SQLiteRepository:
             connection.execute("DELETE FROM idempotency_records")
             connection.execute("DELETE FROM action_history")
             connection.execute("DELETE FROM actions")
+            connection.execute("DELETE FROM scam_checks")
             connection.execute("DELETE FROM scans")
             connection.execute("DELETE FROM alerts")
             connection.execute("DELETE FROM moods")
@@ -688,6 +743,21 @@ class SQLiteRepository:
             value=row["value"],
             created_at=datetime.fromisoformat(row["created_at"]),
             is_seed=bool(row["is_seed"]),
+        )
+
+    @staticmethod
+    def _scam_check_from_row(row: sqlite3.Row) -> ScamCheck:
+        return ScamCheck(
+            id=row["id"],
+            input_hash=row["input_hash"],
+            excerpt=row["excerpt"],
+            risk=row["risk"],
+            rule_hits=json.loads(row["rule_hits_json"]),
+            summary=row["summary"],
+            warning_signs=json.loads(row["warning_signs_json"]),
+            recommended_action=row["recommended_action"],
+            source=json.loads(row["source_json"]),
+            created_at=datetime.fromisoformat(row["created_at"]),
         )
 
     @staticmethod

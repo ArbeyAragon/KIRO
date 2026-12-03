@@ -182,3 +182,83 @@ class IdempotencyRecord(BaseModel):
         if value.tzinfo is None or value.utcoffset() is None:
             raise ValueError("Idempotency timestamps must include a timezone.")
         return value.astimezone(timezone.utc)
+
+
+class Language(StrEnum):
+    """Supported result languages."""
+
+    EN = "en"
+    ES = "es"
+
+
+class SourceKind(StrEnum):
+    """Honest provenance for any AI-shaped result."""
+
+    MOCK = "mock"
+    REAL = "real"
+    FALLBACK = "fallback"
+
+
+class ResultSource(BaseModel):
+    """Provenance rendered beside every analysis result."""
+
+    kind: SourceKind
+    label: str
+    message: str | None = None
+    model_id: str | None = None
+
+
+class ScamRisk(StrEnum):
+    """Bounded Scam Shield risk levels."""
+
+    LOW = "low"
+    MEDIUM = "medium"
+    HIGH = "high"
+
+
+class ScamModelOutput(BaseModel):
+    """Strict state-free output accepted from a Scam explainer."""
+
+    risk: ScamRisk
+    warning_signs: list[str] = Field(default_factory=list, max_length=10)
+    recommended_action: str = Field(min_length=1, max_length=500)
+
+    @field_validator("warning_signs")
+    @classmethod
+    def require_nonempty_warning_text(cls, values: list[str]) -> list[str]:
+        cleaned = [value.strip() for value in values if value.strip()]
+        if len(cleaned) != len(values):
+            raise ValueError("Warning signs must contain non-empty text.")
+        return cleaned
+
+
+class NewScamCheck(BaseModel):
+    """Privacy-minimized persisted Scam Shield analysis."""
+
+    input_hash: str = Field(pattern=r"^[a-f0-9]{64}$")
+    excerpt: str = Field(max_length=200)
+    risk: ScamRisk
+    rule_hits: list[str]
+    summary: str = Field(min_length=1, max_length=500)
+    warning_signs: list[str]
+    recommended_action: str = Field(min_length=1, max_length=500)
+    source: ResultSource
+    created_at: datetime
+
+
+class ScamCheck(NewScamCheck):
+    """Persisted Scam Shield result."""
+
+    id: UUID
+
+
+class ScamCheckResponse(BaseModel):
+    """Public Scam Shield response without private hashes or excerpts."""
+
+    id: UUID
+    risk: ScamRisk
+    rule_hits: list[str]
+    summary: str
+    warning_signs: list[str]
+    recommended_action: str
+    source: ResultSource

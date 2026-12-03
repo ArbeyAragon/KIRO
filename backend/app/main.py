@@ -7,6 +7,7 @@ from app.agents.adapter import AIAdapter
 from app.api.actions import router as actions_router
 from app.api.care import router as care_router
 from app.api.health import router as health_router
+from app.api.scam import router as scam_router
 from app.api.sos import router as sos_router
 from app.config import Settings, get_settings
 from app.errors import register_error_handlers
@@ -40,6 +41,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(care_router)
     app.include_router(sos_router)
     app.include_router(actions_router)
+    app.include_router(scam_router)
     return app
 
 

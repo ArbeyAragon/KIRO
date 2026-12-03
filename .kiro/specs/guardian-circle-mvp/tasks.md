@@ -50,7 +50,7 @@ Scope: 36-hour hackathon MVP. MOCK_MODE is the default locally; real Bedrock Nov
   - **Tests added:** repository/API tests for create/list/history; 409 and no mutation for invalid transitions; immutable ordered history. Hypothesis generates statuses/transitions and proves only the allowed flow succeeds. Retrying create or transition with the same key never duplicates an Action or history entry.
   - _Requirements: 4.1-4.11, 9.1, 9.5_
 
-- [ ] 6. Scam Shield rule engine, injection boundary and API
+- [x] 6. Scam Shield rule engine, injection boundary and API
   - Add deterministic rules for urgency, codes/passwords, bank details, gift card/crypto and links, with the documented risk floor.
   - Add `scam_checks` storage using input hash and redacted excerpt. Implement `POST /api/scam/check`; it cannot create Actions or Alerts.
   - Add deterministic EN/ES demo results and Source object. Define the no-warning copy exactly and never use "safe".

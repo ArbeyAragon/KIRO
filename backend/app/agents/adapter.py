@@ -20,6 +20,11 @@ class AIAdapter:
 
         return "mock" if self._settings.mock_mode else "real"
 
+    def record_source(self, source: AISource) -> None:
+        """Record honest provenance for health and UI indicators."""
+
+        self._last_source = source
+
     @property
     def last_source(self) -> AISource:
         """Return the source used by the most recent AI response."""

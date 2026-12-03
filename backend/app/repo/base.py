@@ -16,6 +16,8 @@ from app.models import (
     NewAction,
     NewAlert,
     NewMood,
+    NewScamCheck,
+    ScamCheck,
     Senior,
 )
 
@@ -44,6 +46,10 @@ class Repository(Protocol):
     def add_mood(self, mood: NewMood) -> Mood: ...
 
     def list_moods(self, limit: int = 14) -> list[Mood]: ...
+
+    def get_scam_check(self, check_id: UUID) -> ScamCheck | None: ...
+
+    def add_scam_check(self, check: NewScamCheck) -> ScamCheck: ...
 
     def get_action(self, action_id: UUID) -> Action | None: ...
 

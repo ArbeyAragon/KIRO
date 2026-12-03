@@ -11,6 +11,7 @@ from app.models import (
     ActionStatus,
     ActorType,
     NewAction,
+    ScamRisk,
 )
 from app.repo import (
     ActionPersistenceConflict,
@@ -211,8 +212,8 @@ class ActionService:
             )
         return Action.model_validate_json(record.response_json)
 
-    @staticmethod
     def _validated_source_kind(
+        self,
         source_type: ActionSourceType,
         source_id: str,
     ) -> ActionKind:
@@ -221,6 +222,18 @@ class ActionService:
             kind = DEMO_ACTION_SOURCE_KINDS.get(normalized_id)
             if kind is not None:
                 return kind
+        if source_type is ActionSourceType.SCAM_CHECK:
+            try:
+                check_id = UUID(normalized_id)
+            except ValueError:
+                check_id = None
+            check = (
+                self._repository.get_scam_check(check_id)
+                if check_id is not None
+                else None
+            )
+            if check is not None and check.risk is ScamRisk.HIGH:
+                return ActionKind.SCAM
         raise ActionNotFoundError(
             "The referenced source could not be validated."
         )
