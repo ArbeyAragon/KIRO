@@ -1,0 +1,15 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Accessibility review on save",
+      "trigger": "PostFileSave",
+      "description": "Review saved React components against senior accessibility rules.",
+      "matcher": "(^|/)frontend/src/.*\\.tsx$",
+      "action": {
+        "type": "agent",
+        "prompt": "A frontend TSX file was saved. Review the changed component against .kiro/steering/accessibility.md. Fix accessibility violations introduced by the change, including 20px Senior-mode body text, 64x64px touch targets, keyboard access, visible focus, semantic labels, contrast, live regions, and reduced motion. Run relevant frontend tests after changes."
+      }
+    }
+  ]
+}

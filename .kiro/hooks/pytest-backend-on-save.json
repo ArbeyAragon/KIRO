@@ -1,0 +1,15 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Pytest backend on save",
+      "trigger": "PostFileSave",
+      "description": "Run backend tests after the agent saves Python code.",
+      "matcher": "(^|/)backend/.*\\.py$",
+      "action": {
+        "type": "agent",
+        "prompt": "A backend Python file was saved. Run the relevant pytest tests for the changed module, then fix any failures caused by the change. Do not mark work complete while tests fail."
+      }
+    }
+  ]
+}
