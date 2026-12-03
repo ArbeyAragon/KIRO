@@ -1,9 +1,10 @@
 """Core Guardian Circle domain schemas."""
 
-from datetime import datetime
+from datetime import datetime, timezone
 from enum import StrEnum
+from uuid import UUID
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 
 class AlertType(StrEnum):
@@ -20,6 +21,48 @@ class AlertStatus(StrEnum):
 
     NEW = "new"
     ACKNOWLEDGED = "acknowledged"
+
+
+class ActionKind(StrEnum):
+    """Concern represented by an Action."""
+
+    HAZARD = "hazard"
+    SCAM = "scam"
+
+
+class ActionSourceType(StrEnum):
+    """Persisted source reference for an Action."""
+
+    OBSERVATION = "observation"
+    SCAM_CHECK = "scam_check"
+    DEMO = "demo"
+
+
+class ActionStatus(StrEnum):
+    """Ordered closed-loop Action states."""
+
+    DETECTED = "detected"
+    CONFIRMED = "confirmed"
+    ASSIGNED = "assigned"
+    RESOLVED = "resolved"
+    VERIFIED = "verified"
+    DISMISSED = "dismissed"
+
+
+class ActorType(StrEnum):
+    """Actors allowed to appear in the Action audit trail."""
+
+    SENIOR = "senior"
+    CAREGIVER = "caregiver"
+    SYSTEM_RESCAN = "system_rescan"
+
+
+class ActionHistoryEvent(StrEnum):
+    """Append-only events retained in Action history."""
+
+    CREATED = "created"
+    STATUS_CHANGED = "status_changed"
+    VERIFICATION_FAILED = "verification_failed"
 
 
 class Senior(BaseModel):
@@ -62,3 +105,80 @@ class Mood(NewMood):
     """Persisted mood check-in."""
 
     id: int
+
+
+class NewAction(BaseModel):
+    """Validated fields used to persist a new Action."""
+
+    senior_id: str
+    kind: ActionKind
+    source_type: ActionSourceType
+    source_id: str = Field(min_length=1, max_length=200)
+    title: str = Field(min_length=1, max_length=200)
+    status: ActionStatus = ActionStatus.DETECTED
+    assignee: str | None = Field(default=None, min_length=1, max_length=100)
+    created_at: datetime
+    updated_at: datetime
+
+    @field_validator("created_at", "updated_at")
+    @classmethod
+    def require_aware_utc(cls, value: datetime) -> datetime:
+        if value.tzinfo is None or value.utcoffset() is None:
+            raise ValueError("Action timestamps must include a timezone.")
+        return value.astimezone(timezone.utc)
+
+
+class Action(NewAction):
+    """Persisted human-tracked work."""
+
+    id: UUID
+
+
+class NewActionHistory(BaseModel):
+    """Fields appended to the immutable Action history."""
+
+    action_id: UUID
+    event: ActionHistoryEvent
+    from_status: ActionStatus | None = None
+    to_status: ActionStatus
+    actor_type: ActorType
+    note: str | None = Field(default=None, min_length=1, max_length=1000)
+    evidence_scan_id: str | None = Field(default=None, max_length=200)
+    created_at: datetime
+
+    @field_validator("created_at")
+    @classmethod
+    def require_aware_utc(cls, value: datetime) -> datetime:
+        if value.tzinfo is None or value.utcoffset() is None:
+            raise ValueError("History timestamps must include a timezone.")
+        return value.astimezone(timezone.utc)
+
+
+class ActionHistory(NewActionHistory):
+    """One persisted Action audit entry."""
+
+    id: int
+
+
+class ActionDetail(Action):
+    """An Action together with its complete ordered history."""
+
+    history: list[ActionHistory]
+
+
+class IdempotencyRecord(BaseModel):
+    """Original mutation response retained for safe retries."""
+
+    endpoint: str
+    key: str
+    resource_type: str
+    resource_id: str
+    response_json: str
+    created_at: datetime
+
+    @field_validator("created_at")
+    @classmethod
+    def require_aware_utc(cls, value: datetime) -> datetime:
+        if value.tzinfo is None or value.utcoffset() is None:
+            raise ValueError("Idempotency timestamps must include a timezone.")
+        return value.astimezone(timezone.utc)

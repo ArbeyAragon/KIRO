@@ -42,7 +42,7 @@ Scope: 36-hour hackathon MVP. MOCK_MODE is the default locally; real Bedrock Nov
   - **Tests added:** pytest success and duplicate retries create exactly one Alert; missing/malformed key; newest-first feed. Vitest confirm/cancel, initial focus on Cancel, offline and rejected request states, and property/test assertion that delivered copy never appears without a backend confirmation containing an Alert ID.
   - _Requirements: 1.2-1.9, 9.5_
 
-- [ ] 5. Closed-loop Action domain, history and transition API
+- [x] 5. Closed-loop Action domain, history and transition API
   - Add `actions`, `action_history` and `idempotency_records`; extend repository protocol and deterministic seed with Pending, Resolved and Verified demo Actions.
   - Implement the ordered state machine and terminal dismissal in `services/actions.py`.
   - Implement explicit Action creation, list/detail and transition endpoints. Agents receive no write tools.

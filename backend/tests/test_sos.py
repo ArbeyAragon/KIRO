@@ -56,3 +56,19 @@ def test_sos_rejects_missing_or_malformed_idempotency_key(tmp_path) -> None:
     assert malformed.status_code == 400
     assert missing.json()["error"]["code"] == "bad_request"
     assert len(client.get("/api/alerts").json()) == 5
+
+
+def test_sos_rejects_duplicate_idempotency_headers(tmp_path) -> None:
+    client = make_client(tmp_path)
+
+    response = client.post(
+        "/api/sos",
+        headers=[
+            ("Idempotency-Key", "duplicate-sos-one"),
+            ("Idempotency-Key", "duplicate-sos-two"),
+        ],
+    )
+
+    assert response.status_code == 400
+    assert response.json()["error"]["code"] == "bad_request"
+    assert len(client.get("/api/alerts").json()) == 5

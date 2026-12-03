@@ -1,8 +1,31 @@
 """Storage boundary for Guardian Circle domain data."""
 
+from datetime import datetime
 from typing import Protocol
+from uuid import UUID
 
-from app.models import Alert, Mood, NewAlert, NewMood, Senior
+from app.models import (
+    Action,
+    ActionHistory,
+    ActionKind,
+    ActionStatus,
+    ActorType,
+    Alert,
+    IdempotencyRecord,
+    Mood,
+    NewAction,
+    NewAlert,
+    NewMood,
+    Senior,
+)
+
+
+class ActionPersistenceConflict(RuntimeError):
+    """The persisted Action no longer has the expected state."""
+
+
+class ActionPersistenceNotFound(LookupError):
+    """The Action disappeared before an atomic mutation completed."""
 
 
 class Repository(Protocol):
@@ -21,6 +44,43 @@ class Repository(Protocol):
     def add_mood(self, mood: NewMood) -> Mood: ...
 
     def list_moods(self, limit: int = 14) -> list[Mood]: ...
+
+    def get_action(self, action_id: UUID) -> Action | None: ...
+
+    def list_actions(
+        self,
+        status: ActionStatus | None = None,
+        kind: ActionKind | None = None,
+        limit: int = 100,
+    ) -> list[Action]: ...
+
+    def list_action_history(self, action_id: UUID) -> list[ActionHistory]: ...
+
+    def get_idempotency_record(
+        self, endpoint: str, key: str
+    ) -> IdempotencyRecord | None: ...
+
+    def create_action(
+        self,
+        action: NewAction,
+        actor_type: ActorType,
+        endpoint: str,
+        idempotency_key: str,
+    ) -> Action: ...
+
+    def transition_action(
+        self,
+        action_id: UUID,
+        expected_status: ActionStatus,
+        to_status: ActionStatus,
+        actor_type: ActorType,
+        assignee: str | None,
+        note: str | None,
+        evidence_scan_id: str | None,
+        updated_at: datetime,
+        endpoint: str,
+        idempotency_key: str,
+    ) -> Action: ...
 
     def seed_demo(self) -> None: ...
 

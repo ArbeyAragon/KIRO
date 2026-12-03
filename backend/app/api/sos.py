@@ -1,17 +1,18 @@
 """Honest, idempotent SOS delivery endpoint."""
 
-import re
 from datetime import datetime, timezone
 from typing import Literal
 
-from fastapi import APIRouter, Header, HTTPException, Request
+from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel
 
 from app.models import Alert, AlertType, NewAlert
+from app.services.idempotency import (
+    InvalidIdempotencyKey,
+    validate_idempotency_headers,
+)
 
 router = APIRouter(prefix="/api", tags=["sos"])
-
-_IDEMPOTENCY_KEY = re.compile(r"^[A-Za-z0-9._:-]+$")
 
 
 class SOSResponse(BaseModel):
@@ -21,27 +22,20 @@ class SOSResponse(BaseModel):
     delivery: Literal["persisted"]
 
 
-def _validated_key(value: str | None) -> str:
-    if (
-        value is None
-        or not 8 <= len(value) <= 128
-        or _IDEMPOTENCY_KEY.fullmatch(value) is None
-    ):
-        raise HTTPException(
-            status_code=400,
-            detail="A valid Idempotency-Key header is required.",
+def _validated_key(request: Request) -> str:
+    try:
+        return validate_idempotency_headers(
+            request.headers.getlist("idempotency-key")
         )
-    return value
+    except InvalidIdempotencyKey as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
 
 
 @router.post("/sos", response_model=SOSResponse)
-def send_sos(
-    request: Request,
-    idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
-) -> SOSResponse:
+def send_sos(request: Request) -> SOSResponse:
     """Persist exactly one SOS alert for a confirmation attempt."""
 
-    key = _validated_key(idempotency_key)
+    key = _validated_key(request)
     repository = request.app.state.repository
     existing = repository.get_alert_by_idempotency_key(key)
     if existing is not None:

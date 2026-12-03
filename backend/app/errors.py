@@ -17,8 +17,18 @@ def register_error_handlers(app: FastAPI) -> None:
 
     @app.exception_handler(StarletteHTTPException)
     async def http_error(_: Request, exc: StarletteHTTPException) -> JSONResponse:
-        codes = {400: "bad_request", 404: "not_found", 413: "file_too_large", 415: "unsupported_media_type"}
-        message = exc.detail if isinstance(exc.detail, str) else "The request could not be completed."
+        codes = {
+            400: "bad_request",
+            404: "not_found",
+            409: "conflict",
+            413: "file_too_large",
+            415: "unsupported_media_type",
+        }
+        message = (
+            exc.detail
+            if isinstance(exc.detail, str)
+            else "The request could not be completed."
+        )
         return JSONResponse(
             status_code=exc.status_code,
             content=_error_payload(codes.get(exc.status_code, "http_error"), message),

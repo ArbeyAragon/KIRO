@@ -5,12 +5,29 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from datetime import datetime
 from pathlib import Path
+from uuid import UUID, uuid4
 
-from app.models import Alert, Mood, NewAlert, NewMood, Senior
+from app.models import (
+    Action,
+    ActionHistory,
+    ActionHistoryEvent,
+    ActionKind,
+    ActionStatus,
+    ActorType,
+    Alert,
+    IdempotencyRecord,
+    Mood,
+    NewAction,
+    NewAlert,
+    NewMood,
+    Senior,
+)
+from app.repo.base import ActionPersistenceConflict, ActionPersistenceNotFound
 from app.repo.seed import (
     DEMO_CREATED_AT,
     DEMO_SENIOR_ID,
     DEMO_SENIOR_NAME,
+    demo_actions,
     demo_alerts,
     demo_moods,
 )
@@ -27,11 +44,15 @@ class SQLiteRepository:
         self._path = Path(raw_path)
 
     @contextmanager
-    def _connection(self) -> Iterator[sqlite3.Connection]:
-        connection = sqlite3.connect(self._path)
+    def _connection(
+        self, *, immediate: bool = False
+    ) -> Iterator[sqlite3.Connection]:
+        connection = sqlite3.connect(self._path, timeout=10)
         connection.row_factory = sqlite3.Row
         connection.execute("PRAGMA foreign_keys = ON")
         try:
+            if immediate:
+                connection.execute("BEGIN IMMEDIATE")
             yield connection
             connection.commit()
         except Exception:
@@ -41,7 +62,7 @@ class SQLiteRepository:
             connection.close()
 
     def initialize(self) -> None:
-        """Create the database directory and schema when missing."""
+        """Create the database directory and apply additive migrations."""
 
         self._path.parent.mkdir(parents=True, exist_ok=True)
         with self._connection() as connection:
@@ -79,11 +100,74 @@ class SQLiteRepository:
                     source TEXT NOT NULL,
                     created_at TEXT NOT NULL
                 );
+                CREATE TABLE IF NOT EXISTS actions (
+                    id TEXT PRIMARY KEY,
+                    senior_id TEXT NOT NULL REFERENCES seniors(id) ON DELETE CASCADE,
+                    kind TEXT NOT NULL CHECK(kind IN ('hazard', 'scam')),
+                    source_type TEXT NOT NULL
+                        CHECK(source_type IN ('observation', 'scam_check', 'demo')),
+                    source_id TEXT NOT NULL,
+                    title TEXT NOT NULL,
+                    status TEXT NOT NULL CHECK(
+                        status IN (
+                            'detected', 'confirmed', 'assigned', 'resolved',
+                            'verified', 'dismissed'
+                        )
+                    ),
+                    assignee TEXT,
+                    created_at TEXT NOT NULL,
+                    updated_at TEXT NOT NULL
+                );
+                CREATE TABLE IF NOT EXISTS action_history (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    action_id TEXT NOT NULL
+                        REFERENCES actions(id) ON DELETE CASCADE,
+                    event TEXT NOT NULL CHECK(
+                        event IN (
+                            'created', 'status_changed', 'verification_failed'
+                        )
+                    ),
+                    from_status TEXT CHECK(
+                        from_status IS NULL OR from_status IN (
+                            'detected', 'confirmed', 'assigned', 'resolved',
+                            'verified', 'dismissed'
+                        )
+                    ),
+                    to_status TEXT NOT NULL CHECK(
+                        to_status IN (
+                            'detected', 'confirmed', 'assigned', 'resolved',
+                            'verified', 'dismissed'
+                        )
+                    ),
+                    actor_type TEXT NOT NULL CHECK(
+                        actor_type IN ('senior', 'caregiver', 'system_rescan')
+                    ),
+                    note TEXT,
+                    evidence_scan_id TEXT,
+                    created_at TEXT NOT NULL
+                );
+                CREATE TABLE IF NOT EXISTS idempotency_records (
+                    endpoint TEXT NOT NULL,
+                    key TEXT NOT NULL,
+                    resource_type TEXT NOT NULL,
+                    resource_id TEXT NOT NULL,
+                    response_json TEXT NOT NULL,
+                    created_at TEXT NOT NULL,
+                    PRIMARY KEY (endpoint, key)
+                );
+                CREATE INDEX IF NOT EXISTS idx_actions_status_created
+                    ON actions(status, created_at DESC);
+                CREATE INDEX IF NOT EXISTS idx_actions_kind_created
+                    ON actions(kind, created_at DESC);
+                CREATE INDEX IF NOT EXISTS idx_action_history_action_order
+                    ON action_history(action_id, created_at, id);
                 """
             )
             alert_columns = {
                 row["name"]
-                for row in connection.execute("PRAGMA table_info(alerts)").fetchall()
+                for row in connection.execute(
+                    "PRAGMA table_info(alerts)"
+                ).fetchall()
             }
             if "idempotency_key" not in alert_columns:
                 connection.execute(
@@ -190,33 +274,389 @@ class SQLiteRepository:
             ).fetchall()
         return [self._mood_from_row(row) for row in rows]
 
-    def seed_demo(self) -> None:
-        """Seed exactly one demo Senior when the store is empty."""
-
-        if self.get_senior() is not None:
-            return
+    def get_action(self, action_id: UUID) -> Action | None:
         with self._connection() as connection:
-            connection.execute(
-                "INSERT INTO seniors (id, name, created_at, demo) VALUES (?, ?, ?, 1)",
-                (DEMO_SENIOR_ID, DEMO_SENIOR_NAME, DEMO_CREATED_AT.isoformat()),
+            row = self._select_action(connection, action_id)
+        return self._action_from_row(row) if row else None
+
+    def list_actions(
+        self,
+        status: ActionStatus | None = None,
+        kind: ActionKind | None = None,
+        limit: int = 100,
+    ) -> list[Action]:
+        clauses: list[str] = []
+        parameters: list[object] = []
+        if status is not None:
+            clauses.append("status = ?")
+            parameters.append(status.value)
+        if kind is not None:
+            clauses.append("kind = ?")
+            parameters.append(kind.value)
+        where = f" WHERE {' AND '.join(clauses)}" if clauses else ""
+        parameters.append(limit)
+        with self._connection() as connection:
+            rows = connection.execute(
+                """
+                SELECT id, senior_id, kind, source_type, source_id, title,
+                       status, assignee, created_at, updated_at
+                FROM actions
+                """
+                + where
+                + " ORDER BY created_at DESC, id DESC LIMIT ?",
+                parameters,
+            ).fetchall()
+        return [self._action_from_row(row) for row in rows]
+
+    def list_action_history(self, action_id: UUID) -> list[ActionHistory]:
+        with self._connection() as connection:
+            rows = connection.execute(
+                """
+                SELECT id, action_id, event, from_status, to_status,
+                       actor_type, note, evidence_scan_id, created_at
+                FROM action_history
+                WHERE action_id = ?
+                ORDER BY created_at ASC, id ASC
+                """,
+                (str(action_id),),
+            ).fetchall()
+        return [self._history_from_row(row) for row in rows]
+
+    def get_idempotency_record(
+        self, endpoint: str, key: str
+    ) -> IdempotencyRecord | None:
+        with self._connection() as connection:
+            row = self._select_idempotency(connection, endpoint, key)
+        return self._idempotency_from_row(row) if row else None
+
+    def create_action(
+        self,
+        action: NewAction,
+        actor_type: ActorType,
+        endpoint: str,
+        idempotency_key: str,
+    ) -> Action:
+        """Atomically create one Action, history row and retry record."""
+
+        with self._connection(immediate=True) as connection:
+            existing = self._select_idempotency(
+                connection, endpoint, idempotency_key
             )
-        for mood in demo_moods():
-            self.add_mood(mood)
-        for alert in demo_alerts():
-            self.add_alert(alert)
+            if existing:
+                return self._action_from_idempotency(existing)
+
+            persisted = Action(id=uuid4(), **action.model_dump())
+            self._insert_action(connection, persisted)
+            connection.execute(
+                """
+                INSERT INTO action_history
+                    (action_id, event, from_status, to_status, actor_type,
+                     note, evidence_scan_id, created_at)
+                VALUES (?, ?, NULL, ?, ?, NULL, NULL, ?)
+                """,
+                (
+                    str(persisted.id),
+                    ActionHistoryEvent.CREATED.value,
+                    persisted.status.value,
+                    actor_type.value,
+                    persisted.created_at.isoformat(),
+                ),
+            )
+            self._insert_idempotency(
+                connection,
+                endpoint,
+                idempotency_key,
+                persisted,
+                persisted.created_at,
+            )
+        return persisted
+
+    def transition_action(
+        self,
+        action_id: UUID,
+        expected_status: ActionStatus,
+        to_status: ActionStatus,
+        actor_type: ActorType,
+        assignee: str | None,
+        note: str | None,
+        evidence_scan_id: str | None,
+        updated_at: datetime,
+        endpoint: str,
+        idempotency_key: str,
+    ) -> Action:
+        """Atomically change state, append history and retain the response."""
+
+        with self._connection(immediate=True) as connection:
+            existing = self._select_idempotency(
+                connection, endpoint, idempotency_key
+            )
+            if existing:
+                return self._action_from_idempotency(existing)
+
+            row = self._select_action(connection, action_id)
+            if row is None:
+                raise ActionPersistenceNotFound(str(action_id))
+            current = self._action_from_row(row)
+            if current.status is not expected_status:
+                raise ActionPersistenceConflict(
+                    f"Expected {expected_status.value}, found {current.status.value}."
+                )
+
+            cursor = connection.execute(
+                """
+                UPDATE actions
+                SET status = ?, assignee = ?, updated_at = ?
+                WHERE id = ? AND status = ?
+                """,
+                (
+                    to_status.value,
+                    assignee,
+                    updated_at.isoformat(),
+                    str(action_id),
+                    expected_status.value,
+                ),
+            )
+            if cursor.rowcount != 1:
+                raise ActionPersistenceConflict("Action state changed concurrently.")
+
+            connection.execute(
+                """
+                INSERT INTO action_history
+                    (action_id, event, from_status, to_status, actor_type,
+                     note, evidence_scan_id, created_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    str(action_id),
+                    ActionHistoryEvent.STATUS_CHANGED.value,
+                    expected_status.value,
+                    to_status.value,
+                    actor_type.value,
+                    note,
+                    evidence_scan_id,
+                    updated_at.isoformat(),
+                ),
+            )
+            persisted = current.model_copy(
+                update={
+                    "status": to_status,
+                    "assignee": assignee,
+                    "updated_at": updated_at,
+                }
+            )
+            self._insert_idempotency(
+                connection,
+                endpoint,
+                idempotency_key,
+                persisted,
+                updated_at,
+            )
+        return persisted
+
+    def seed_demo(self) -> None:
+        """Idempotently seed each deterministic demo-data component."""
+
+        with self._connection(immediate=True) as connection:
+            self._seed_demo(connection)
 
     def reset_demo(self) -> None:
-        """Replace all app data with the deterministic seed in one reset."""
+        """Replace all app data with the deterministic seed atomically."""
 
-        with self._connection() as connection:
+        with self._connection(immediate=True) as connection:
+            connection.execute("DELETE FROM idempotency_records")
+            connection.execute("DELETE FROM action_history")
+            connection.execute("DELETE FROM actions")
             connection.execute("DELETE FROM scans")
             connection.execute("DELETE FROM alerts")
             connection.execute("DELETE FROM moods")
             connection.execute("DELETE FROM seniors")
             connection.execute(
-                "DELETE FROM sqlite_sequence WHERE name IN ('alerts', 'moods', 'scans')"
+                """
+                DELETE FROM sqlite_sequence
+                WHERE name IN ('alerts', 'moods', 'scans', 'action_history')
+                """
             )
-        self.seed_demo()
+            self._seed_demo(connection)
+
+    def _seed_demo(self, connection: sqlite3.Connection) -> None:
+        senior = connection.execute(
+            "SELECT id FROM seniors WHERE id = ?", (DEMO_SENIOR_ID,)
+        ).fetchone()
+        if senior is None:
+            has_any_senior = connection.execute(
+                "SELECT 1 FROM seniors LIMIT 1"
+            ).fetchone()
+            if has_any_senior is not None:
+                return
+            connection.execute(
+                """
+                INSERT INTO seniors (id, name, created_at, demo)
+                VALUES (?, ?, ?, 1)
+                """,
+                (
+                    DEMO_SENIOR_ID,
+                    DEMO_SENIOR_NAME,
+                    DEMO_CREATED_AT.isoformat(),
+                ),
+            )
+
+        has_seed_mood = connection.execute(
+            "SELECT 1 FROM moods WHERE is_seed = 1 LIMIT 1"
+        ).fetchone()
+        if has_seed_mood is None:
+            for mood in demo_moods():
+                connection.execute(
+                    """
+                    INSERT INTO moods
+                        (senior_id, value, created_at, is_seed)
+                    VALUES (?, ?, ?, ?)
+                    """,
+                    (
+                        mood.senior_id,
+                        mood.value,
+                        mood.created_at.isoformat(),
+                        int(mood.is_seed),
+                    ),
+                )
+
+        has_seed_alert = connection.execute(
+            "SELECT 1 FROM alerts WHERE is_seed = 1 LIMIT 1"
+        ).fetchone()
+        if has_seed_alert is None:
+            for alert in demo_alerts():
+                connection.execute(
+                    """
+                    INSERT INTO alerts
+                        (senior_id, type, message, status, created_at, is_seed,
+                         idempotency_key)
+                    VALUES (?, ?, ?, ?, ?, ?, ?)
+                    """,
+                    (
+                        alert.senior_id,
+                        alert.type.value,
+                        alert.message,
+                        alert.status.value,
+                        alert.created_at.isoformat(),
+                        int(alert.is_seed),
+                        alert.idempotency_key,
+                    ),
+                )
+
+        for seeded in demo_actions():
+            cursor = self._insert_action(
+                connection, seeded.action, ignore_existing=True
+            )
+            history_exists = connection.execute(
+                """
+                SELECT 1 FROM action_history
+                WHERE action_id = ? LIMIT 1
+                """,
+                (str(seeded.action.id),),
+            ).fetchone()
+            if cursor.rowcount == 1 or history_exists is None:
+                for entry in seeded.history:
+                    connection.execute(
+                        """
+                        INSERT INTO action_history
+                            (action_id, event, from_status, to_status,
+                             actor_type, note, evidence_scan_id, created_at)
+                        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                        """,
+                        (
+                            str(entry.action_id),
+                            entry.event.value,
+                            (
+                                entry.from_status.value
+                                if entry.from_status is not None
+                                else None
+                            ),
+                            entry.to_status.value,
+                            entry.actor_type.value,
+                            entry.note,
+                            entry.evidence_scan_id,
+                            entry.created_at.isoformat(),
+                        ),
+                    )
+
+    @staticmethod
+    def _select_action(
+        connection: sqlite3.Connection, action_id: UUID
+    ) -> sqlite3.Row | None:
+        return connection.execute(
+            """
+            SELECT id, senior_id, kind, source_type, source_id, title,
+                   status, assignee, created_at, updated_at
+            FROM actions WHERE id = ?
+            """,
+            (str(action_id),),
+        ).fetchone()
+
+    @staticmethod
+    def _select_idempotency(
+        connection: sqlite3.Connection, endpoint: str, key: str
+    ) -> sqlite3.Row | None:
+        return connection.execute(
+            """
+            SELECT endpoint, key, resource_type, resource_id,
+                   response_json, created_at
+            FROM idempotency_records
+            WHERE endpoint = ? AND key = ?
+            """,
+            (endpoint, key),
+        ).fetchone()
+
+    @staticmethod
+    def _insert_action(
+        connection: sqlite3.Connection,
+        action: Action,
+        *,
+        ignore_existing: bool = False,
+    ) -> sqlite3.Cursor:
+        clause = "INSERT OR IGNORE" if ignore_existing else "INSERT"
+        return connection.execute(
+            f"""
+            {clause} INTO actions
+                (id, senior_id, kind, source_type, source_id, title, status,
+                 assignee, created_at, updated_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                str(action.id),
+                action.senior_id,
+                action.kind.value,
+                action.source_type.value,
+                action.source_id,
+                action.title,
+                action.status.value,
+                action.assignee,
+                action.created_at.isoformat(),
+                action.updated_at.isoformat(),
+            ),
+        )
+
+    @staticmethod
+    def _insert_idempotency(
+        connection: sqlite3.Connection,
+        endpoint: str,
+        key: str,
+        action: Action,
+        created_at: datetime,
+    ) -> None:
+        connection.execute(
+            """
+            INSERT INTO idempotency_records
+                (endpoint, key, resource_type, resource_id,
+                 response_json, created_at)
+            VALUES (?, ?, 'action', ?, ?, ?)
+            """,
+            (
+                endpoint,
+                key,
+                str(action.id),
+                action.model_dump_json(),
+                created_at.isoformat(),
+            ),
+        )
 
     @staticmethod
     def _senior_from_row(row: sqlite3.Row) -> Senior:
@@ -249,3 +689,49 @@ class SQLiteRepository:
             created_at=datetime.fromisoformat(row["created_at"]),
             is_seed=bool(row["is_seed"]),
         )
+
+    @staticmethod
+    def _action_from_row(row: sqlite3.Row) -> Action:
+        return Action(
+            id=row["id"],
+            senior_id=row["senior_id"],
+            kind=row["kind"],
+            source_type=row["source_type"],
+            source_id=row["source_id"],
+            title=row["title"],
+            status=row["status"],
+            assignee=row["assignee"],
+            created_at=datetime.fromisoformat(row["created_at"]),
+            updated_at=datetime.fromisoformat(row["updated_at"]),
+        )
+
+    @staticmethod
+    def _history_from_row(row: sqlite3.Row) -> ActionHistory:
+        return ActionHistory(
+            id=row["id"],
+            action_id=row["action_id"],
+            event=row["event"],
+            from_status=row["from_status"],
+            to_status=row["to_status"],
+            actor_type=row["actor_type"],
+            note=row["note"],
+            evidence_scan_id=row["evidence_scan_id"],
+            created_at=datetime.fromisoformat(row["created_at"]),
+        )
+
+    @staticmethod
+    def _idempotency_from_row(row: sqlite3.Row) -> IdempotencyRecord:
+        return IdempotencyRecord(
+            endpoint=row["endpoint"],
+            key=row["key"],
+            resource_type=row["resource_type"],
+            resource_id=row["resource_id"],
+            response_json=row["response_json"],
+            created_at=datetime.fromisoformat(row["created_at"]),
+        )
+
+    @staticmethod
+    def _action_from_idempotency(row: sqlite3.Row) -> Action:
+        if row["resource_type"] != "action":
+            raise RuntimeError("Idempotency record does not reference an Action.")
+        return Action.model_validate_json(row["response_json"])

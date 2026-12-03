@@ -1,6 +1,15 @@
 """Persistence repository implementations."""
 
-from app.repo.base import Repository
+from app.repo.base import (
+    ActionPersistenceConflict,
+    ActionPersistenceNotFound,
+    Repository,
+)
 from app.repo.sqlite import SQLiteRepository
 
-__all__ = ["Repository", "SQLiteRepository"]
+__all__ = [
+    "ActionPersistenceConflict",
+    "ActionPersistenceNotFound",
+    "Repository",
+    "SQLiteRepository",
+]

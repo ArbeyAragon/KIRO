@@ -1,12 +1,48 @@
 """Deterministic data shown when judges first open the demo."""
 
+from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
+from uuid import UUID
 
-from app.models import AlertStatus, AlertType, NewAlert, NewMood
+from app.models import (
+    Action,
+    ActionHistoryEvent,
+    ActionKind,
+    ActionSourceType,
+    ActionStatus,
+    ActorType,
+    AlertStatus,
+    AlertType,
+    NewActionHistory,
+    NewAlert,
+    NewMood,
+)
 
 DEMO_SENIOR_ID = "demo-senior"
 DEMO_SENIOR_NAME = "Margaret"
 DEMO_CREATED_AT = datetime(2026, 12, 3, 8, 0, tzinfo=timezone.utc)
+
+DEMO_PENDING_ACTION_ID = UUID("00000000-0000-4000-8000-000000000001")
+DEMO_RESOLVED_ACTION_ID = UUID("00000000-0000-4000-8000-000000000002")
+DEMO_VERIFIED_ACTION_ID = UUID("00000000-0000-4000-8000-000000000003")
+
+# Closed registry used until real Scam checks and Observations exist in Tasks 6/8.
+# Public Action creation may reference these deterministic suggestions only.
+DEMO_ACTION_SOURCE_KINDS: dict[str, ActionKind] = {
+    "demo-observation-loose-rug": ActionKind.HAZARD,
+    "demo-observation-hallway-cable": ActionKind.HAZARD,
+    "demo-scam-check-bank-message": ActionKind.SCAM,
+    "demo-observation-open-candidate": ActionKind.HAZARD,
+    "demo-scam-open-candidate": ActionKind.SCAM,
+}
+
+
+@dataclass(frozen=True)
+class DemoActionSeed:
+    """One fixed Action and its complete valid history."""
+
+    action: Action
+    history: tuple[NewActionHistory, ...]
 
 
 def demo_moods() -> list[NewMood]:
@@ -69,4 +105,170 @@ def demo_alerts() -> list[NewAlert]:
             is_seed=True,
         )
         for alert_type, message, status, age in entries
+    ]
+
+
+def _history_entry(
+    action_id: UUID,
+    event: ActionHistoryEvent,
+    from_status: ActionStatus | None,
+    to_status: ActionStatus,
+    actor_type: ActorType,
+    created_at: datetime,
+    note: str | None = None,
+) -> NewActionHistory:
+    return NewActionHistory(
+        action_id=action_id,
+        event=event,
+        from_status=from_status,
+        to_status=to_status,
+        actor_type=actor_type,
+        note=note,
+        created_at=created_at,
+    )
+
+
+def demo_actions() -> list[DemoActionSeed]:
+    """Return fixed Pending, Resolved and Verified Action examples."""
+
+    pending_created = DEMO_CREATED_AT - timedelta(hours=10)
+    pending = Action(
+        id=DEMO_PENDING_ACTION_ID,
+        senior_id=DEMO_SENIOR_ID,
+        kind=ActionKind.HAZARD,
+        source_type=ActionSourceType.DEMO,
+        source_id="demo-observation-loose-rug",
+        title="Review the loose living-room rug",
+        status=ActionStatus.DETECTED,
+        created_at=pending_created,
+        updated_at=pending_created,
+    )
+
+    resolved_created = DEMO_CREATED_AT - timedelta(days=4)
+    resolved_updated = resolved_created + timedelta(hours=6)
+    resolved = Action(
+        id=DEMO_RESOLVED_ACTION_ID,
+        senior_id=DEMO_SENIOR_ID,
+        kind=ActionKind.HAZARD,
+        source_type=ActionSourceType.DEMO,
+        source_id="demo-observation-hallway-cable",
+        title="Remove the cable from the hallway",
+        status=ActionStatus.RESOLVED,
+        assignee="Alex",
+        created_at=resolved_created,
+        updated_at=resolved_updated,
+    )
+    resolved_history = (
+        _history_entry(
+            resolved.id,
+            ActionHistoryEvent.CREATED,
+            None,
+            ActionStatus.DETECTED,
+            ActorType.SENIOR,
+            resolved_created,
+        ),
+        _history_entry(
+            resolved.id,
+            ActionHistoryEvent.STATUS_CHANGED,
+            ActionStatus.DETECTED,
+            ActionStatus.CONFIRMED,
+            ActorType.CAREGIVER,
+            resolved_created + timedelta(hours=1),
+        ),
+        _history_entry(
+            resolved.id,
+            ActionHistoryEvent.STATUS_CHANGED,
+            ActionStatus.CONFIRMED,
+            ActionStatus.ASSIGNED,
+            ActorType.CAREGIVER,
+            resolved_created + timedelta(hours=2),
+            "Assigned to Alex.",
+        ),
+        _history_entry(
+            resolved.id,
+            ActionHistoryEvent.STATUS_CHANGED,
+            ActionStatus.ASSIGNED,
+            ActionStatus.RESOLVED,
+            ActorType.SENIOR,
+            resolved_updated,
+            "The cable was moved away from the walkway.",
+        ),
+    )
+
+    verified_created = DEMO_CREATED_AT - timedelta(days=7)
+    verified_updated = verified_created + timedelta(days=1)
+    verified = Action(
+        id=DEMO_VERIFIED_ACTION_ID,
+        senior_id=DEMO_SENIOR_ID,
+        kind=ActionKind.SCAM,
+        source_type=ActionSourceType.DEMO,
+        source_id="demo-scam-check-bank-message",
+        title="Check the suspicious bank message",
+        status=ActionStatus.VERIFIED,
+        assignee="Jordan",
+        created_at=verified_created,
+        updated_at=verified_updated,
+    )
+    verified_history = (
+        _history_entry(
+            verified.id,
+            ActionHistoryEvent.CREATED,
+            None,
+            ActionStatus.DETECTED,
+            ActorType.SENIOR,
+            verified_created,
+        ),
+        _history_entry(
+            verified.id,
+            ActionHistoryEvent.STATUS_CHANGED,
+            ActionStatus.DETECTED,
+            ActionStatus.CONFIRMED,
+            ActorType.CAREGIVER,
+            verified_created + timedelta(hours=1),
+        ),
+        _history_entry(
+            verified.id,
+            ActionHistoryEvent.STATUS_CHANGED,
+            ActionStatus.CONFIRMED,
+            ActionStatus.ASSIGNED,
+            ActorType.CAREGIVER,
+            verified_created + timedelta(hours=2),
+            "Assigned to Jordan.",
+        ),
+        _history_entry(
+            verified.id,
+            ActionHistoryEvent.STATUS_CHANGED,
+            ActionStatus.ASSIGNED,
+            ActionStatus.RESOLVED,
+            ActorType.CAREGIVER,
+            verified_created + timedelta(hours=4),
+            "No details were shared with the sender.",
+        ),
+        _history_entry(
+            verified.id,
+            ActionHistoryEvent.STATUS_CHANGED,
+            ActionStatus.RESOLVED,
+            ActionStatus.VERIFIED,
+            ActorType.CAREGIVER,
+            verified_updated,
+            "Called the bank using the number on its official website.",
+        ),
+    )
+
+    return [
+        DemoActionSeed(
+            action=pending,
+            history=(
+                _history_entry(
+                    pending.id,
+                    ActionHistoryEvent.CREATED,
+                    None,
+                    ActionStatus.DETECTED,
+                    ActorType.SENIOR,
+                    pending_created,
+                ),
+            ),
+        ),
+        DemoActionSeed(action=resolved, history=resolved_history),
+        DemoActionSeed(action=verified, history=verified_history),
     ]
