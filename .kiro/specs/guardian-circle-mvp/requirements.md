@@ -6,7 +6,7 @@ Guardian Circle ("Independent living, never alone") is an elder-care web app bui
 
 Scope: 36-hour hackathon MVP. MOCK_MODE is the default locally; real Bedrock Nova in the cloud with MOCK fallback.
 
-Priority order: (1) Senior Home, (2) Scam Shield, (3) SafeHome Scan, (4) Care Dashboard, (5) EN/ES switch, (6) MOCK_MODE. Stretch goals are listed at the end and are out of scope for the MVP.
+Priority order: (1) Senior Home, (2) Scam Shield, (3) SafeHome Scan, (4) Care Dashboard, (5) EN/ES switch, (6) MOCK_MODE, (7) demo data. Stretch goals are listed at the end and are out of scope for the MVP.
 
 ## Glossary
 
@@ -36,6 +36,9 @@ Priority order: (1) Senior Home, (2) Scam Shield, (3) SafeHome Scan, (4) Care Da
 7. THE System SHALL offer a daily mood check-in with five options, each with a text label (for example "Very good" to "Very low").
 8. WHEN a Senior submits a mood check-in, THE System SHALL store the mood with a timestamp and show a kind acknowledgement.
 9. IF a mood check-in has the lowest value, THEN THE System SHALL create an Alert of type "low_mood" for Caregivers.
+10. THE System SHALL show a "Read aloud" button on Senior Home that reads the main text of the screen using the browser Web Speech API (speechSynthesis), in the current UI language.
+11. WHEN a Senior presses "Read aloud" while speech is playing, THE System SHALL stop the speech.
+12. IF the browser does not support speechSynthesis, THEN THE System SHALL hide the "Read aloud" buttons without showing an error.
 
 ### Requirement 2: Scam Shield
 
@@ -50,6 +53,10 @@ Priority order: (1) Senior Home, (2) Scam Shield, (3) SafeHome Scan, (4) Care Da
 5. IF the submitted text is empty or longer than 5,000 characters, THEN THE System SHALL reject it with a clear error message and no AI call.
 6. WHEN the risk level is "high", THE System SHALL offer a button to notify a Caregiver, which creates an Alert of type "scam_high".
 7. THE System SHALL show the notice that results are informational and not a guarantee.
+8. THE System SHALL show a "Read aloud" button on the Scam Shield result that reads the risk level, red flags and recommended action using speechSynthesis.
+9. WHERE the browser supports SpeechRecognition, THE System SHALL show a dictation button that fills the Scam Shield text box with the recognized speech in the current UI language.
+10. IF the browser does not support SpeechRecognition, THEN THE System SHALL hide the dictation button without showing an error.
+11. IF microphone permission is denied or recognition fails, THEN THE System SHALL show a short, kind message and keep the text box usable by keyboard.
 
 ### Requirement 3: SafeHome Scan
 
@@ -66,6 +73,7 @@ Priority order: (1) Senior Home, (2) Scam Shield, (3) SafeHome Scan, (4) Care Da
 7. THE System SHALL provide a text list of all Hazards as an alternative to the 3D view.
 8. WHERE MOCK_MODE is on, THE System SHALL offer at least two sample room images that return deterministic Hazards.
 9. WHEN a Safety Score is below 50, THE System SHALL create an Alert of type "unsafe_home".
+10. THE System SHALL show a "Read aloud" button on the SafeHome Scan result that reads the Safety Score and the Hazard list using speechSynthesis.
 
 ### Requirement 4: Care Dashboard
 
@@ -117,10 +125,26 @@ Priority order: (1) Senior Home, (2) Scam Shield, (3) SafeHome Scan, (4) Care Da
 4. THE System SHALL support keyboard navigation with a visible focus indicator on every interactive element.
 5. THE System SHALL announce status changes (Alert sent, result ready) to screen readers using live regions.
 6. THE System SHALL NOT use color as the only way to convey meaning.
+7. THE System SHALL offer "Read aloud" on Senior Home, Scam Shield results and SafeHome Scan results, and voice dictation in the Scam Shield text box, as described in Requirements 1, 2 and 3.
+8. THE System SHALL treat speech features as progressive enhancements: every feature SHALL remain fully usable by keyboard and touch when speech is unavailable.
+9. THE System SHALL NOT send recorded audio to any server; speech recognition and synthesis SHALL use only browser capabilities.
+
+### Requirement 8: Demo data
+
+**User Story:** As a judge, I want to open the public deployment and immediately see a populated app without logging in, so that I can evaluate it quickly.
+
+#### Acceptance Criteria
+
+1. WHEN the backend starts and the data store has no Senior, THE System SHALL seed one demo Senior with sample Alerts (of several types and statuses) and sample mood check-ins covering the previous 7 days.
+2. WHEN the backend starts and demo data already exists, THE System SHALL NOT duplicate it.
+3. THE System SHALL provide a "Reset demo data" action that deletes user-created records and restores the seeded data.
+4. WHEN the user triggers "Reset demo data", THE System SHALL ask for confirmation first and show a confirmation message afterwards.
+5. THE System SHALL work without login in the MVP and SHALL show a visible "Demo" label so users know the data is sample data.
+6. THE System SHALL make seeded data deterministic so that screenshots and tests are reproducible.
 
 ## Stretch goals (out of MVP scope)
 
 - Meds & Routine: reminders, taken/missed log, adherence percentage.
-- Voice assistant and voice commands.
+- Nova Sonic voice assistant and full voice commands (browser read-aloud and dictation are in the MVP).
 - DynamoDB repository implementation.
 - Authentication with Cognito.
