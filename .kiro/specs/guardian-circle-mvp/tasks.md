@@ -21,7 +21,7 @@ Scope: 36-hour hackathon MVP. MOCK_MODE is the default locally; real Bedrock Nov
   - **Tests:** pytest for `/health`; settings defaults (`MOCK_MODE` true, model IDs); `MOCK_MODE=false` is reported as `mode: "real"`; error shape for an unknown route.
   - _Requirements: 6.1, 6.3, 6.6, 6.7_
 
-- [ ] 2. Repository, SQLite and demo data
+- [x] 2. Repository, SQLite and demo data
   - Define the `Repository` protocol and the SQLite implementation with the tables `seniors`, `alerts`, `moods`, `scans` (design 4.7), created on startup.
   - Implement the deterministic `seed_demo()` and `reset_demo()` (design 4.8): one demo Senior, 7 days of moods, about 5 alerts of different types and statuses, using `is_seed`.
   - Run the seed on startup. Add `GET /api/senior`, `GET /api/alerts`, `GET /api/moods` and `POST /api/demo/reset`.

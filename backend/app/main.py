@@ -4,9 +4,11 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.agents.adapter import AIAdapter
+from app.api.care import router as care_router
 from app.api.health import router as health_router
 from app.config import Settings, get_settings
 from app.errors import register_error_handlers
+from app.repo import SQLiteRepository
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -20,6 +22,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     )
     app.state.settings = active_settings
     app.state.ai_adapter = AIAdapter(active_settings)
+    app.state.repository = SQLiteRepository(active_settings.database_url)
+    app.state.repository.initialize()
+    app.state.repository.seed_demo()
 
     app.add_middleware(
         CORSMiddleware,
@@ -30,6 +35,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     )
     register_error_handlers(app)
     app.include_router(health_router)
+    app.include_router(care_router)
     return app
 
 
