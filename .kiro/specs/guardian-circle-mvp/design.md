@@ -12,7 +12,12 @@ Checked on 2026-12-03.
 
 | Fact | Value | Source |
 |---|---|---|
-| Nova Lite model ID | `amazon.nova-lite-v1:0` | AWS Documentation MCP (`read_documentation` on the Nova Lite model card) |
+| **Nova 2 Lite model ID (default)** | `amazon.nova-2-lite-v1:0` | AWS Documentation MCP (`read_documentation` on the Nova 2 Lite model card) |
+| **Nova 2 Lite US geo profile (default ID used by the app)** | `us.amazon.nova-2-lite-v1:0`, routes within us-east-1, us-east-2, us-west-2 | AWS Documentation MCP |
+| Nova 2 Lite other profiles | `eu.`, `jp.`, and `global.amazon.nova-2-lite-v1:0` | AWS Documentation MCP |
+| Nova 2 Lite context / max output | 1M tokens / 64K tokens | AWS Documentation MCP |
+| Nova 2 Lite structured outputs | **Not supported** | AWS Documentation MCP |
+| Nova Lite model ID (documented fallback) | `amazon.nova-lite-v1:0` | AWS Documentation MCP (`read_documentation` on the Nova Lite model card) |
 | Geo inference ID (US) | `us.amazon.nova-lite-v1:0` (also `ca.`, `eu.`, `apac.`) | AWS Documentation MCP |
 | Global inference ID | Not supported for Nova Lite | AWS Documentation MCP |
 | Inputs / outputs | Text, image and video in; text out | AWS Documentation MCP |
@@ -23,13 +28,14 @@ Checked on 2026-12-03.
 | Strands `BedrockModel` parameters | `model_id`, `region_name`, `temperature`, `top_p`, `max_tokens`, `streaming`, `boto_session`, `boto_client_config`, `guardrail_id`, `additional_request_fields` | strandsagents.com Amazon Bedrock model provider page (the AWS Documentation MCP covers AWS docs only, so this one was checked on the Strands site) |
 | IAM permissions | `bedrock:InvokeModel`, `bedrock:InvokeModelWithResponseStream` | strandsagents.com |
 
-**Newer model note.** The MCP also lists Amazon Nova 2 Lite (`amazon.nova-2-lite-v1:0`, geo `us.amazon.nova-2-lite-v1:0`, global `global.amazon.nova-2-lite-v1:0`, 1M context, 64K output). The project targets Nova Lite as decided. The model ID is read from the `BEDROCK_MODEL_ID` environment variable, so switching to Nova 2 Lite needs no code change.
+**Model choice.** The default model is Amazon Nova 2 Lite through the US geo inference profile `us.amazon.nova-2-lite-v1:0`. This keeps requests inside US regions (the app handles photos of homes). The documented fallback is Amazon Nova Lite through `us.amazon.nova-lite-v1:0`, used when Nova 2 Lite is not enabled in the account. Both IDs are environment variables. `global.amazon.nova-2-lite-v1:0` is an alternative if data residency does not matter.
 
 **Design consequences**
 
-1. Nova Lite has no native structured output. The agents ask for JSON only in the prompt, and the adapter validates the reply with Pydantic. Invalid output triggers the MOCK fallback (Requirement 6.5).
-2. The default model ID is the US geo profile `us.amazon.nova-lite-v1:0`, which the AWS docs examples use. The in-region ID `amazon.nova-lite-v1:0` also works in us-east-1, us-east-2 and us-west-2. Default region is `us-east-1`.
-3. Bedrock access is not confirmed yet. Nothing in the MVP requires it, because MOCK_MODE is the default.
+1. Neither model supports the Bedrock structured outputs feature. The agents ask for JSON only in the prompt, and the adapter validates the reply with Pydantic. Invalid output triggers the MOCK fallback (Requirement 6.5).
+2. Model selection has three levels: primary model, then fallback model when the primary fails with an access or validation error (for example `AccessDeniedException` or a `ValidationException` saying the model is unavailable), then mock data. See section 4.3.
+3. Default region is `us-east-1`. Both profiles are available there.
+4. Bedrock access is not confirmed yet. Nothing in the MVP requires it, because MOCK_MODE is the default. Model access must be enabled in the Bedrock console before real mode works, and the AWS CLI can check it read-only before any deploy.
 
 ## 3. Architecture
 
@@ -95,7 +101,8 @@ backend/app/
 | Variable | Default | Meaning |
 |---|---|---|
 | `MOCK_MODE` | `true` | `true` returns mock data and never calls AWS. |
-| `BEDROCK_MODEL_ID` | `us.amazon.nova-lite-v1:0` | Model or inference profile used when MOCK_MODE is false. |
+| `BEDROCK_MODEL_ID` | `us.amazon.nova-2-lite-v1:0` | Primary model or inference profile used when MOCK_MODE is false. |
+| `BEDROCK_FALLBACK_MODEL_ID` | `us.amazon.nova-lite-v1:0` | Used when the primary model is not enabled or not accessible. Set to empty to disable. |
 | `AWS_REGION` | `us-east-1` | Region for Bedrock. |
 | `BEDROCK_TIMEOUT_SECONDS` | `30` | Read timeout passed to `boto_client_config`. |
 | `DATABASE_URL` | `sqlite:///./backend/data/guardian.db` | SQLite file. |
@@ -120,12 +127,24 @@ class AIAdapter:
 Flow of each method:
 
 1. If `MOCK_MODE` is true, return the deterministic mock with `source="mock"`.
-2. Otherwise call the matching Strands agent with a timeout.
+2. Otherwise call the matching Strands agent (primary model) with a timeout. If the call fails with an access or model-unavailable error and `BEDROCK_FALLBACK_MODEL_ID` is set, retry once with the fallback model and remember it for the rest of the process (the adapter reports `model_used`).
 3. Parse the reply as JSON and validate it with the Pydantic model. Extra checks: scam risk is one of three values; a medium or high scam result has at least one red flag; hazard severity is 1 to 5; positions come from the zone enum.
 4. On success return `source="real"`.
 5. On any exception, timeout or validation error, log the error type without the content, return the mock with `source="fallback"`.
 
-Mock selection is deterministic. Scam mock: keyword rules (urgent payment words, gift cards, links, requests for codes or passwords, "grandchild in trouble") map to high, medium or low. Scan mock: the sample image ID, or a hash of the image bytes modulo the number of canned results.
+Mock selection is deterministic. Scam mock: keyword rules (urgent payment words, gift cards, links, requests for codes or passwords, "grandchild in trouble") map to high, medium or low. Scan mock: see section 4.3.1.
+
+#### 4.3.1 Sample room photos and scan mock
+
+The user provides two real photos in `backend/app/mock/samples/`: `room_cluttered.jpg` and `room_safe.jpg`. Until they are added, the repo ships generated placeholder images with the same file names (flagged in the README), and the user replaces them. The mock never depends on the image content for these two samples. It is keyed by sample ID or, for uploaded files, by the SHA-256 of the bytes:
+
+| Input | Mock result |
+|---|---|
+| `room_cluttered` (or bytes matching its hash) | 5 hazards, score 49 (below 50, so an `unsafe_home` Alert is created): `loose_rug` severity 4 at `floor_center`, `clutter` severity 3 at `floor_left`, `cable` severity 3 at `floor_back`, `poor_lighting` severity 2 at `wall_right`, `unstable_furniture` severity 3 at `wall_left`. Fixes are short plain sentences. |
+| `room_safe` (or bytes matching its hash) | 1 hazard, score 98: `poor_lighting` severity 1 at `wall_back`. |
+| Any other upload | Hash modulo 3 picks one of three canned results (low, medium, high risk), so demos never return empty output. |
+
+The hazard positions and types above are a first proposal. When the real photos arrive, they are reviewed and the mock hazards are adjusted so the markers match what is visible in each picture, then recorded in `mock/scan_samples.py` with a test that pins the expected hazards per sample. Mock texts exist in English and Spanish. `GET /api/scan/samples` returns both samples with `image_url` pointing to a static route for the files.
 
 ### 4.4 Strands agents
 
@@ -135,7 +154,7 @@ from strands.models import BedrockModel
 from botocore.config import Config
 
 model = BedrockModel(
-    model_id=settings.bedrock_model_id,        # us.amazon.nova-lite-v1:0
+    model_id=settings.bedrock_model_id,        # us.amazon.nova-2-lite-v1:0 (fallback: us.amazon.nova-lite-v1:0)
     region_name=settings.aws_region,
     temperature=0.2,
     max_tokens=1500,
@@ -331,6 +350,6 @@ Correctness properties map to requirements: score range and monotonicity (R3.4),
 
 ## 9. Open items for the user
 
-1. Keep the Nova Lite default, or move to Nova 2 Lite once Bedrock access is confirmed (one env var).
+1. Bedrock access to Nova 2 Lite and Nova Lite is not confirmed yet. Check read-only with the AWS CLI before any real-mode test.
 2. Rate limit of 30 requests per minute per IP is an assumption.
-3. The sample room photos will be generated placeholders unless real photos are added.
+3. The two mock hazard lists in 4.3.1 are provisional until the real photos are added.
