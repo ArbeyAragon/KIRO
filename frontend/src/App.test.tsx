@@ -1,4 +1,5 @@
 import { cleanup, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import App from "./App";
@@ -47,6 +48,16 @@ describe("Guardian Circle shell", () => {
     expect(screen.getByRole("link", { name: "Scam Shield" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "SafeHome Scan" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Care Dashboard" })).toBeInTheDocument();
+  });
+
+  it("keeps SOS visible across every primary route", async () => {
+    const user = userEvent.setup();
+    render(<App />);
+
+    for (const route of ["Scam Shield", "SafeHome Scan", "Care Dashboard", "Home"]) {
+      await user.click(screen.getByRole("link", { name: route }));
+      expect(screen.getByRole("button", { name: "SOS – Ask for help" })).toBeVisible();
+    }
   });
 
   it("defines the required Senior-mode size tokens", () => {

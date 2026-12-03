@@ -193,3 +193,83 @@ select:focus-visible {
     animation-iteration-count: 1 !important;
   }
 }
+
+.sos-fixed-button {
+  position: fixed;
+  right: 1rem;
+  bottom: 6.25rem;
+  z-index: 20;
+  min-width: 9rem;
+  padding: 0.75rem 1rem;
+  border: 0.1875rem solid #ffffff;
+  border-radius: 999px;
+  color: #ffffff;
+  background: #a5161d;
+  box-shadow: 0 0.35rem 1.25rem rgb(0 0 0 / 30%);
+  font-weight: 800;
+}
+
+.dialog-backdrop {
+  position: fixed;
+  z-index: 30;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  background: rgb(0 0 0 / 68%);
+}
+
+.sos-dialog {
+  width: min(100%, 34rem);
+  max-height: calc(100vh - 2rem);
+  overflow: auto;
+  padding: clamp(1.25rem, 5vw, 2.25rem);
+  border: 0.2rem solid var(--color-border);
+  border-radius: 1rem;
+  color: var(--color-text);
+  background: var(--color-surface);
+}
+
+.sos-dialog h2 {
+  margin-top: 0;
+  font-size: 1.75rem;
+  line-height: 1.25;
+}
+
+.dialog-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--control-gap);
+  justify-content: flex-end;
+  margin-top: 1.5rem;
+}
+
+.dialog-actions button,
+.sos-dialog > button {
+  padding: 0.75rem 1.25rem;
+  border: 0.125rem solid var(--color-border);
+  border-radius: 0.75rem;
+  color: var(--color-text);
+  background: var(--color-surface);
+  font-weight: 700;
+}
+
+.dialog-actions .danger-button {
+  border-color: #8d1017;
+  color: #ffffff;
+  background: #a5161d;
+}
+
+.ethics-notice {
+  padding: 0.9rem;
+  border-left: 0.35rem solid var(--color-primary);
+  background: var(--color-background);
+}
+
+.emergency-number {
+  margin-block: 1rem;
+  font-size: clamp(2.5rem, 15vw, 5rem);
+  font-weight: 900;
+  line-height: 1;
+  text-align: center;
+}

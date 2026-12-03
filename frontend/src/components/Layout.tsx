@@ -4,6 +4,7 @@ import { NavLink, Outlet } from "react-router-dom";
 
 import { DemoBanner } from "./DemoBanner";
 import { ModeIndicator } from "./ModeIndicator";
+import { SosButton } from "./SosButton";
 
 const navigation = [
   { to: "/", label: "nav.home", end: true },
@@ -44,6 +45,7 @@ export function Layout() {
           <Outlet />
         </main>
       </div>
+      <SosButton />
       <nav className="bottom-nav" aria-label="Primary navigation">
         {navigation.map((item) => (
           <NavLink key={item.to} to={item.to} end={item.end}>

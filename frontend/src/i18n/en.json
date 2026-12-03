@@ -26,6 +26,24 @@
     "highContrast": "High contrast",
     "standard": "Standard contrast"
   },
+  "ethics": {
+    "informational": "Guardian Circle provides informational support. It does not replace emergency or medical services."
+  },
+  "sos": {
+    "button": "SOS – Ask for help",
+    "confirmTitle": "Send an SOS to your Care Circle?",
+    "careCircleExplanation": "Your Care Circle is this shared Guardian Circle dashboard. This does not contact emergency services.",
+    "cancel": "Cancel",
+    "confirm": "Yes, send help",
+    "sending": "Sending your SOS…",
+    "waitingForConfirmation": "Waiting for the server to confirm delivery.",
+    "delivered": "Sent to your Care Circle",
+    "alertReference": "Alert reference: #{{id}}",
+    "failed": "Not sent – call emergency services now: 000",
+    "retry": "Try again",
+    "close": "Close",
+    "done": "Done"
+  },
   "placeholder": {
     "scam": "Scam Shield is coming next.",
     "scan": "SafeHome Scan is coming next.",

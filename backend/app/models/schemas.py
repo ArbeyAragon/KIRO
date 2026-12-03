@@ -40,6 +40,7 @@ class NewAlert(BaseModel):
     status: AlertStatus = AlertStatus.NEW
     created_at: datetime
     is_seed: bool = False
+    idempotency_key: str | None = Field(default=None, max_length=128)
 
 
 class Alert(NewAlert):

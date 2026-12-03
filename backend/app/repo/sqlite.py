@@ -60,7 +60,8 @@ class SQLiteRepository:
                     message TEXT NOT NULL,
                     status TEXT NOT NULL,
                     created_at TEXT NOT NULL,
-                    is_seed INTEGER NOT NULL DEFAULT 0
+                    is_seed INTEGER NOT NULL DEFAULT 0,
+                    idempotency_key TEXT
                 );
                 CREATE TABLE IF NOT EXISTS moods (
                     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -80,6 +81,22 @@ class SQLiteRepository:
                 );
                 """
             )
+            alert_columns = {
+                row["name"]
+                for row in connection.execute("PRAGMA table_info(alerts)").fetchall()
+            }
+            if "idempotency_key" not in alert_columns:
+                connection.execute(
+                    "ALTER TABLE alerts ADD COLUMN idempotency_key TEXT"
+                )
+            connection.execute(
+                """
+                CREATE UNIQUE INDEX IF NOT EXISTS
+                    idx_alerts_idempotency_key
+                ON alerts(idempotency_key)
+                WHERE idempotency_key IS NOT NULL
+                """
+            )
 
     def get_senior(self) -> Senior | None:
         with self._connection() as connection:
@@ -88,31 +105,57 @@ class SQLiteRepository:
             ).fetchone()
         return self._senior_from_row(row) if row else None
 
-    def add_alert(self, alert: NewAlert) -> Alert:
+    def get_alert_by_idempotency_key(self, key: str) -> Alert | None:
         with self._connection() as connection:
-            cursor = connection.execute(
+            row = connection.execute(
                 """
-                INSERT INTO alerts
-                    (senior_id, type, message, status, created_at, is_seed)
-                VALUES (?, ?, ?, ?, ?, ?)
+                SELECT id, senior_id, type, message, status, created_at,
+                       is_seed, idempotency_key
+                FROM alerts WHERE idempotency_key = ?
                 """,
-                (
-                    alert.senior_id,
-                    alert.type.value,
-                    alert.message,
-                    alert.status.value,
-                    alert.created_at.isoformat(),
-                    int(alert.is_seed),
-                ),
-            )
-            alert_id = int(cursor.lastrowid or 0)
+                (key,),
+            ).fetchone()
+        return self._alert_from_row(row) if row else None
+
+    def add_alert(self, alert: NewAlert) -> Alert:
+        if alert.idempotency_key:
+            existing = self.get_alert_by_idempotency_key(alert.idempotency_key)
+            if existing is not None:
+                return existing
+        try:
+            with self._connection() as connection:
+                cursor = connection.execute(
+                    """
+                    INSERT INTO alerts
+                        (senior_id, type, message, status, created_at, is_seed,
+                         idempotency_key)
+                    VALUES (?, ?, ?, ?, ?, ?, ?)
+                    """,
+                    (
+                        alert.senior_id,
+                        alert.type.value,
+                        alert.message,
+                        alert.status.value,
+                        alert.created_at.isoformat(),
+                        int(alert.is_seed),
+                        alert.idempotency_key,
+                    ),
+                )
+                alert_id = int(cursor.lastrowid or 0)
+        except sqlite3.IntegrityError:
+            if alert.idempotency_key:
+                existing = self.get_alert_by_idempotency_key(alert.idempotency_key)
+                if existing is not None:
+                    return existing
+            raise
         return Alert(id=alert_id, **alert.model_dump())
 
     def list_alerts(self, limit: int = 50) -> list[Alert]:
         with self._connection() as connection:
             rows = connection.execute(
                 """
-                SELECT id, senior_id, type, message, status, created_at, is_seed
+                SELECT id, senior_id, type, message, status, created_at,
+                       is_seed, idempotency_key
                 FROM alerts ORDER BY created_at DESC, id DESC LIMIT ?
                 """,
                 (limit,),
@@ -194,6 +237,7 @@ class SQLiteRepository:
             status=row["status"],
             created_at=datetime.fromisoformat(row["created_at"]),
             is_seed=bool(row["is_seed"]),
+            idempotency_key=row["idempotency_key"],
         )
 
     @staticmethod

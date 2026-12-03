@@ -34,7 +34,7 @@ Scope: 36-hour hackathon MVP. MOCK_MODE is the default locally; real Bedrock Nov
 
 ## P0 closed-loop MVP
 
-- [ ] 4. Honest SOS delivery with idempotency
+- [x] 4. Honest SOS delivery with idempotency
   - Extend Alerts with unique idempotency keys and add the repository lookup/return path.
   - Implement `POST /api/sos`: persist one Alert and return `{ alert, delivery: "persisted" }`; the same key returns the same body.
   - Add fixed SOS, confirmation dialog and delivery state. Show "Sent to your Care Circle" only after the confirmed response. For network, timeout or offline failure show "Not sent – call emergency services now: 000"; explain that Care Circle means this dashboard, not emergency services.

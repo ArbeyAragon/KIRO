@@ -26,6 +26,24 @@
     "highContrast": "Alto contraste",
     "standard": "Contraste estándar"
   },
+  "ethics": {
+    "informational": "Guardian Circle brinda apoyo informativo. No sustituye a los servicios médicos ni de emergencia."
+  },
+  "sos": {
+    "button": "SOS – Pedir ayuda",
+    "confirmTitle": "¿Enviar un SOS a tu círculo de cuidado?",
+    "careCircleExplanation": "Tu círculo de cuidado es este panel compartido de Guardian Circle. Esto no contacta a los servicios de emergencia.",
+    "cancel": "Cancelar",
+    "confirm": "Sí, enviar ayuda",
+    "sending": "Enviando tu SOS…",
+    "waitingForConfirmation": "Esperando que el servidor confirme el envío.",
+    "delivered": "Enviado a tu círculo de cuidado",
+    "alertReference": "Referencia de alerta: #{{id}}",
+    "failed": "No enviado – llama ahora a emergencias: 000",
+    "retry": "Intentar de nuevo",
+    "close": "Cerrar",
+    "done": "Listo"
+  },
   "placeholder": {
     "scam": "El escudo contra estafas estará listo pronto.",
     "scan": "La revisión del hogar estará lista pronto.",
