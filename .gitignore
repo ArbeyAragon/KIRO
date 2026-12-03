@@ -1,0 +1,33 @@
+# Dependencies
+node_modules/
+.venv/
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.hypothesis/
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+
+# Local data
+*.db
+*.sqlite
+*.sqlite3
+backend/data/
+backend/uploads/
+
+# Build output
+dist/
+build/
+coverage/
+*.tsbuildinfo
+cdk.out/
+
+# OS and editor
+.DS_Store
+.idea/
+
+# NOTE: .kiro/ must NEVER be ignored. It is required for the hackathon submission.
