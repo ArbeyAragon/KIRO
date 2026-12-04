@@ -2,6 +2,7 @@
 
 from datetime import datetime, timezone
 from enum import StrEnum
+from typing import Literal
 from uuid import UUID
 
 from pydantic import BaseModel, Field, field_validator, model_validator
@@ -355,7 +356,15 @@ class ScanModelOutput(BaseModel):
     observations: list[ObservationDraft] = Field(max_length=20)
 
 
+class VerificationOutcome(BaseModel):
+    """Closed-loop result caused by a same-Room re-scan."""
+
+    action_id: UUID
+    outcome: Literal["verified", "still_present", "skipped_fallback"]
+
+
 class ScanDetail(Scan):
     """A persisted scan and all validated Observations."""
 
     observations: list[Observation]
+    verification_outcomes: list[VerificationOutcome] = Field(default_factory=list)

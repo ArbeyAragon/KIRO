@@ -31,6 +31,7 @@ const next = {
   previous_scan_id: "scan-1",
   image_path: "mock://room_cluttered",
   open_observations_index: 51,
+  verification_outcomes: [{ action_id: "action-resolved", outcome: "still_present" }],
   observations: [
     observation("new-1", 1),
     observation("new-2", 2),
@@ -92,6 +93,7 @@ describe("SafeHome Scan", () => {
 
     expect(await screen.findByText("2 open observations → 5 open observations")).toBeVisible();
     expect(screen.getByText("Open observations index: 51 / 100")).toBeVisible();
+    expect(screen.getByText("The observation is still present. The Action remains resolved but unverified.")).toBeVisible();
   });
 
   it("creates an Action only after explicit click and can dismiss locally", async () => {

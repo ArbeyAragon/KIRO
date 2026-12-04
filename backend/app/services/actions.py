@@ -11,7 +11,10 @@ from app.models import (
     ActionStatus,
     ActorType,
     NewAction,
+    ScanDetail,
     ScamRisk,
+    SourceKind,
+    VerificationOutcome,
 )
 from app.repo import (
     ActionPersistenceConflict,
@@ -19,6 +22,7 @@ from app.repo import (
     Repository,
 )
 from app.repo.seed import DEMO_ACTION_SOURCE_KINDS
+from app.services.matching import observation_still_present
 
 ALLOWED_TRANSITIONS: dict[ActionStatus, frozenset[ActionStatus]] = {
     ActionStatus.DETECTED: frozenset(
@@ -201,6 +205,86 @@ class ActionService:
             raise ActionConflictError(
                 "Action state changed before this transition completed."
             ) from exc
+
+    def process_room_rescan(
+        self,
+        scan: ScanDetail,
+    ) -> list[VerificationOutcome]:
+        """Verify or retain resolved hazard Actions using same-Room evidence."""
+
+        outcomes: list[VerificationOutcome] = []
+        actions = self._repository.list_actions(
+            status=ActionStatus.RESOLVED,
+            kind=ActionKind.HAZARD,
+        )
+        for action in actions:
+            if action.source_type is not ActionSourceType.OBSERVATION:
+                continue
+            try:
+                previous_observation = self._repository.get_observation(
+                    UUID(action.source_id)
+                )
+            except ValueError:
+                previous_observation = None
+            if previous_observation is None:
+                continue
+            previous_scan = self._repository.get_scan(previous_observation.scan_id)
+            if (
+                previous_scan is None
+                or previous_scan.room_id != scan.room_id
+                or scan.created_at <= previous_scan.created_at
+            ):
+                continue
+
+            endpoint = "SYSTEM /api/rescan-verification"
+            key = f"{scan.id}:{action.id}"
+            updated_at = max(
+                datetime.now(timezone.utc),
+                action.updated_at + timedelta(microseconds=1),
+            )
+            if observation_still_present(
+                previous_observation, scan.observations
+            ):
+                self._repository.record_verification_failed(
+                    action.id,
+                    scan.id,
+                    updated_at,
+                    endpoint,
+                    key,
+                )
+                outcomes.append(
+                    VerificationOutcome(
+                        action_id=action.id,
+                        outcome="still_present",
+                    )
+                )
+                continue
+
+            if scan.source.kind is SourceKind.FALLBACK:
+                outcomes.append(
+                    VerificationOutcome(
+                        action_id=action.id,
+                        outcome="skipped_fallback",
+                    )
+                )
+                continue
+
+            self._repository.transition_action(
+                action.id,
+                ActionStatus.RESOLVED,
+                ActionStatus.VERIFIED,
+                ActorType.SYSTEM_RESCAN,
+                action.assignee,
+                "Verified by a later same-Room scan with no matching observation.",
+                str(scan.id),
+                updated_at,
+                endpoint,
+                key,
+            )
+            outcomes.append(
+                VerificationOutcome(action_id=action.id, outcome="verified")
+            )
+        return outcomes
 
     def _replayed_action(self, endpoint: str, key: str) -> Action | None:
         record = self._repository.get_idempotency_record(endpoint, key)

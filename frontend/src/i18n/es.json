@@ -95,7 +95,13 @@
     "dismiss": "Descartar sugerencia",
     "dismissed": "Sugerencia descartada.",
     "actionCreated": "Se agregó al panel de acciones.",
-    "actionFailed": "La acción no se creó. Inténtalo de nuevo."
+    "actionFailed": "La acción no se creó. Inténtalo de nuevo.",
+    "verificationResults": "Verificación con un nuevo escaneo",
+    "verification": {
+      "verified": "Una acción resuelta ahora está verificada: el nuevo escaneo ya no muestra la observación.",
+      "still_present": "La observación sigue presente. La acción permanece resuelta sin verificar.",
+      "skipped_fallback": "Se omitió la verificación porque el análisis en vivo no estaba disponible y estos son datos demo."
+    }
   },
   "dashboard": {
     "title": "Panel de cuidado",

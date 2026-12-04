@@ -36,6 +36,7 @@ from app.models.schemas import (
     ScamRisk,
     Senior,
     SourceKind,
+    VerificationOutcome,
 )
 
 __all__ = [
@@ -74,4 +75,5 @@ __all__ = [
     "ScamRisk",
     "Senior",
     "SourceKind",
+    "VerificationOutcome",
 ]

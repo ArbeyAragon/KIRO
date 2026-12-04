@@ -108,6 +108,15 @@ class Repository(Protocol):
         idempotency_key: str,
     ) -> Action: ...
 
+    def record_verification_failed(
+        self,
+        action_id: UUID,
+        evidence_scan_id: UUID,
+        updated_at: datetime,
+        endpoint: str,
+        idempotency_key: str,
+    ) -> Action: ...
+
     def seed_demo(self) -> None: ...
 
     def reset_demo(self) -> None: ...

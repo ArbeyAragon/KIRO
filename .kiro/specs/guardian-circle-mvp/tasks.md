@@ -97,7 +97,7 @@ Scope: 36-hour hackathon MVP. MOCK_MODE is the default locally; real Bedrock Nov
   - **Tests added:** API filter/order and frontend column mapping, empty states, source links, history order, allowed buttons only, dismiss confirmation. fast-check: for every Action status, UI offers only transitions allowed by the state map.
   - _Requirements: 4.2-4.10, 5.1-5.7_
 
-- [ ] 12. Same-Room re-scan verification
+- [x] 12. Same-Room re-scan verification
   - Add `previous_scan_id`, Observation fingerprint and matching service (same type plus IoU >=0.20 or same coarse zone).
   - Re-scan resolved hazard Actions: absence in a successful same-Room scan transitions to verified with evidence; presence keeps resolved and appends a failed-verification history event. A fallback scan cannot verify non-demo data.
   - Add minimal Re-scan entry point and verification outcome on SafeHome and Action detail. Full visual before/after is P1 Task 14.3.

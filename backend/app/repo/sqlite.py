@@ -710,6 +710,54 @@ class SQLiteRepository:
             )
         return persisted
 
+    def record_verification_failed(
+        self,
+        action_id: UUID,
+        evidence_scan_id: UUID,
+        updated_at: datetime,
+        endpoint: str,
+        idempotency_key: str,
+    ) -> Action:
+        """Append one idempotent failed verification without changing status."""
+
+        with self._connection(immediate=True) as connection:
+            existing = self._select_idempotency(
+                connection, endpoint, idempotency_key
+            )
+            if existing:
+                return self._action_from_idempotency(existing)
+            row = self._select_action(connection, action_id)
+            if row is None:
+                raise ActionPersistenceNotFound(str(action_id))
+            current = self._action_from_row(row)
+            if current.status is not ActionStatus.RESOLVED:
+                raise ActionPersistenceConflict("Action is not awaiting verification.")
+            connection.execute(
+                "UPDATE actions SET updated_at = ? WHERE id = ? AND status = 'resolved'",
+                (updated_at.isoformat(), str(action_id)),
+            )
+            connection.execute(
+                """
+                INSERT INTO action_history
+                    (action_id, event, from_status, to_status, actor_type,
+                     note, evidence_scan_id, created_at)
+                VALUES (?, ?, 'resolved', 'resolved', ?, ?, ?, ?)
+                """,
+                (
+                    str(action_id),
+                    ActionHistoryEvent.VERIFICATION_FAILED.value,
+                    ActorType.SYSTEM_RESCAN.value,
+                    "The observation is still present in the re-scan.",
+                    str(evidence_scan_id),
+                    updated_at.isoformat(),
+                ),
+            )
+            persisted = current.model_copy(update={"updated_at": updated_at})
+            self._insert_idempotency(
+                connection, endpoint, idempotency_key, persisted, updated_at
+            )
+        return persisted
+
     def seed_demo(self) -> None:
         """Idempotently seed each deterministic demo-data component."""
 

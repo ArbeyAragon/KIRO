@@ -190,6 +190,17 @@ export function SafeHomeScan() {
             <p className="index-disclaimer">{t("scan.indexDisclaimer")}</p>
           </div>
 
+          {result.verification_outcomes && result.verification_outcomes.length > 0 && (
+            <section className="verification-results" aria-labelledby="verification-results-heading">
+              <h3 id="verification-results-heading">{t("scan.verificationResults")}</h3>
+              <ul>
+                {result.verification_outcomes.map((item) => (
+                  <li key={item.action_id}>{t(`scan.verification.${item.outcome}`)}</li>
+                ))}
+              </ul>
+            </section>
+          )}
+
           <PhotoObservationOverlay scanId={result.id} observations={result.observations} />
 
           <section aria-labelledby="observation-list-heading">

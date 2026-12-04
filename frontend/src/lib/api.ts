@@ -124,6 +124,10 @@ export interface ScanSummaryResponse {
 
 export interface ScanDetailResponse extends ScanSummaryResponse {
   observations: ObservationResponse[];
+  verification_outcomes?: Array<{
+    action_id: string;
+    outcome: "verified" | "still_present" | "skipped_fallback";
+  }>;
 }
 
 export async function apiGet<T>(path: string): Promise<T> {

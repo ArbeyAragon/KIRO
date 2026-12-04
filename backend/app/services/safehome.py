@@ -17,6 +17,7 @@ from app.models import (
     SourceKind,
 )
 from app.repo import Repository
+from app.services.actions import ActionService
 from app.services.observations import observation_fingerprint, open_observations_index
 from app.services.scam import FALLBACK_MESSAGE
 
@@ -82,7 +83,9 @@ class SafeHomeService:
             source=source,
             created_at=datetime.now(timezone.utc),
         )
-        return self._repository.add_scan(scan, observations)
+        persisted = self._repository.add_scan(scan, observations)
+        outcomes = ActionService(self._repository).process_room_rescan(persisted)
+        return persisted.model_copy(update={"verification_outcomes": outcomes})
 
     def _live_or_fallback(
         self,

@@ -95,7 +95,13 @@
     "dismiss": "Dismiss suggestion",
     "dismissed": "Suggestion dismissed.",
     "actionCreated": "Added to the Action Board.",
-    "actionFailed": "The Action was not created. Try again."
+    "actionFailed": "The Action was not created. Try again.",
+    "verificationResults": "Re-scan verification",
+    "verification": {
+      "verified": "A resolved Action is now verified: this re-scan no longer reports the observation.",
+      "still_present": "The observation is still present. The Action remains resolved but unverified.",
+      "skipped_fallback": "Verification was skipped because live analysis was unavailable and this is demo fallback data."
+    }
   },
   "dashboard": {
     "title": "Care Dashboard",
