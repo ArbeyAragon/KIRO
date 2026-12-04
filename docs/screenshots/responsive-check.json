@@ -1,0 +1,182 @@
+[
+  {
+    "sizeName": "mobile",
+    "name": "home",
+    "rootScrollWidth": 375,
+    "rootClientWidth": 375,
+    "bodyScrollWidth": 375,
+    "navPosition": "static",
+    "navBottom": 812,
+    "viewportHeight": 812,
+    "sosPosition": "static",
+    "clearance": {
+      "scrollerBottom": 713,
+      "contentBottom": 692.828125
+    }
+  },
+  {
+    "sizeName": "mobile",
+    "name": "scam",
+    "rootScrollWidth": 375,
+    "rootClientWidth": 375,
+    "bodyScrollWidth": 375,
+    "navPosition": "static",
+    "navBottom": 812,
+    "viewportHeight": 812,
+    "sosPosition": "static",
+    "clearance": {
+      "scrollerBottom": 713,
+      "contentBottom": 692.9375
+    }
+  },
+  {
+    "sizeName": "mobile",
+    "name": "scan",
+    "rootScrollWidth": 375,
+    "rootClientWidth": 375,
+    "bodyScrollWidth": 375,
+    "navPosition": "static",
+    "navBottom": 812,
+    "viewportHeight": 812,
+    "sosPosition": "static",
+    "clearance": {
+      "scrollerBottom": 713,
+      "contentBottom": 693.296875
+    }
+  },
+  {
+    "sizeName": "mobile",
+    "name": "dashboard",
+    "rootScrollWidth": 375,
+    "rootClientWidth": 375,
+    "bodyScrollWidth": 375,
+    "navPosition": "static",
+    "navBottom": 812,
+    "viewportHeight": 812,
+    "sosPosition": "static",
+    "clearance": {
+      "scrollerBottom": 713,
+      "contentBottom": 693.046875
+    }
+  },
+  {
+    "sizeName": "tablet",
+    "name": "home",
+    "rootScrollWidth": 768,
+    "rootClientWidth": 768,
+    "bodyScrollWidth": 768,
+    "navPosition": "static",
+    "navBottom": 1024,
+    "viewportHeight": 1024,
+    "sosPosition": "static",
+    "clearance": {
+      "scrollerBottom": 925,
+      "contentBottom": 904.859375
+    }
+  },
+  {
+    "sizeName": "tablet",
+    "name": "scam",
+    "rootScrollWidth": 768,
+    "rootClientWidth": 768,
+    "bodyScrollWidth": 768,
+    "navPosition": "static",
+    "navBottom": 1024,
+    "viewportHeight": 1024,
+    "sosPosition": "static",
+    "clearance": {
+      "scrollerBottom": 925,
+      "contentBottom": 904.59375
+    }
+  },
+  {
+    "sizeName": "tablet",
+    "name": "scan",
+    "rootScrollWidth": 768,
+    "rootClientWidth": 768,
+    "bodyScrollWidth": 768,
+    "navPosition": "static",
+    "navBottom": 1024,
+    "viewportHeight": 1024,
+    "sosPosition": "static",
+    "clearance": {
+      "scrollerBottom": 925,
+      "contentBottom": 905.25
+    }
+  },
+  {
+    "sizeName": "tablet",
+    "name": "dashboard",
+    "rootScrollWidth": 768,
+    "rootClientWidth": 768,
+    "bodyScrollWidth": 768,
+    "navPosition": "static",
+    "navBottom": 1024,
+    "viewportHeight": 1024,
+    "sosPosition": "static",
+    "clearance": {
+      "scrollerBottom": 925,
+      "contentBottom": 904.671875
+    }
+  },
+  {
+    "sizeName": "desktop",
+    "name": "home",
+    "rootScrollWidth": 1440,
+    "rootClientWidth": 1440,
+    "bodyScrollWidth": 1440,
+    "navPosition": "static",
+    "navBottom": 716,
+    "viewportHeight": 900,
+    "sosPosition": "static",
+    "clearance": {
+      "scrollerBottom": 900.1875,
+      "contentBottom": 840.1875
+    }
+  },
+  {
+    "sizeName": "desktop",
+    "name": "scam",
+    "rootScrollWidth": 1440,
+    "rootClientWidth": 1440,
+    "bodyScrollWidth": 1440,
+    "navPosition": "static",
+    "navBottom": 716,
+    "viewportHeight": 900,
+    "sosPosition": "static",
+    "clearance": {
+      "scrollerBottom": 900.390625,
+      "contentBottom": 840.390625
+    }
+  },
+  {
+    "sizeName": "desktop",
+    "name": "scan",
+    "rootScrollWidth": 1440,
+    "rootClientWidth": 1440,
+    "bodyScrollWidth": 1440,
+    "navPosition": "static",
+    "navBottom": 716,
+    "viewportHeight": 900,
+    "sosPosition": "static",
+    "clearance": {
+      "scrollerBottom": 899.625,
+      "contentBottom": 839.625
+    }
+  },
+  {
+    "sizeName": "desktop",
+    "name": "dashboard",
+    "rootScrollWidth": 1440,
+    "rootClientWidth": 1440,
+    "bodyScrollWidth": 1440,
+    "navPosition": "static",
+    "navBottom": 716,
+    "viewportHeight": 900,
+    "sosPosition": "static",
+    "clearance": {
+      "scrollerBottom": 899.671875,
+      "contentBottom": 839.671875
+    }
+  }
+]

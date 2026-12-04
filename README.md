@@ -2,7 +2,7 @@
 
 **AI-powered, human-centered, closed-loop protection for independent living. Make the invisible visible.** Guardian Circle helps older adults and their Care Circle notice suspicious messages and possible room hazards, turn human-confirmed suggestions into assigned Actions, and preserve evidence through resolution and verification. It is a Kiroween 2026 Frankenstein-category project built with Kiro, React, FastAPI, Three.js, deterministic offline AI responses, and an optional Amazon Nova design that remains pending implementation.
 
-Live demo: <RENDER_URL> (free tier, first load may take ~1 minute to wake up)
+Live demo: https://guardian-circle-dld9.onrender.com (free tier, first load may take ~1 minute to wake up)
 
 No test credentials are needed. The public MVP is an intentionally labelled, no-login demo.
 
@@ -172,7 +172,7 @@ Open <http://127.0.0.1:10000>. Health: <http://127.0.0.1:10000/health>.
 4. Apply the Blueprint and wait for the first cold start.
 5. Replace `<RENDER_URL>` above after deployment.
 
-Render injects `PORT`; the container defaults to `10000` elsewhere. The free service can sleep, so the first request may take about one minute. Ephemeral SQLite data can reset when the instance is replaced or redeployed; startup recreates deterministic demo data.
+Render injects `PORT`; the container defaults to `10000` elsewhere. The free service can sleep, so the first request may take about one minute. **The demo database resets when the free instance restarts or is replaced; deterministic demo data is re-seeded automatically on startup.** Uploaded demo files are also ephemeral.
 
 ## For judges: two-minute test script
 
@@ -201,11 +201,22 @@ Render injects `PORT`; the container defaults to `10000` elsewhere. The free ser
    - Return to **SafeHome Scan** and press **Analyze Safe**. The same-Room re-scan no longer reports the loose rug.
    - Return to **Care Dashboard** and confirm the Action moved to Verified with `system_rescan` evidence in its history.
 
+## Responsive screenshots
+
+Task 19 verifies every route at 375×812, 768×1024, and 1440×900. The mobile and desktop captures are committed below; [`responsive-check.json`](docs/screenshots/responsive-check.json) records the measured widths and fixed-navigation clearance.
+
+| Route | Mobile | Desktop |
+|---|---|---|
+| Senior Home | [375px](docs/screenshots/home-mobile.png) | [1440px](docs/screenshots/home-desktop.png) |
+| Scam Shield | [375px](docs/screenshots/scam-mobile.png) | [1440px](docs/screenshots/scam-desktop.png) |
+| SafeHome Scan | [375px](docs/screenshots/scan-mobile.png) | [1440px](docs/screenshots/scan-desktop.png) |
+| Care Dashboard | [375px](docs/screenshots/dashboard-mobile.png) | [1440px](docs/screenshots/dashboard-desktop.png) |
+
 ## Known limitations
 
 - **Approximate layout:** the 3D room is generic coarse-zone visualization, not reconstruction, measured geometry, or a digital twin.
 - **Open observations index:** an illustrative weighted count from 0–100; it is not a fall-risk probability, inspection, or safety certification.
-- **Sample photos:** the bundled `room_safe.jpg` and `room_cluttered.jpg` are generated placeholders. Replace them and review bounding boxes before final visual claims.
+- **Sample illustrations:** the bundled `room_safe.png` and `room_cluttered.png` are paired illustrated demo rooms generated from editable SVG sources, with objects aligned to the pinned bounding boxes. They remain illustrative and are not evidence about a real home.
 - **Browser speech privacy:** read-aloud and dictation are planned in Task 14.2 and are not currently implemented. If browser speech recognition is enabled later, the browser vendor may process audio; Guardian Circle must not send audio to its backend.
 - **Bedrock pending:** Nova model IDs and configuration were researched, but Task 13 is unchecked. There is no real Strands/Bedrock provider and no paid AWS inference has been run.
 - **No authentication:** the public MVP has one seeded Senior and client-asserted actor roles. Do not enter real private care data.

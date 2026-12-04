@@ -128,3 +128,30 @@ describe("Scam Shield", () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 });
+
+
+describe("Scam Shield examples and copy", () => {
+  it("fills the textarea from an example without calling the API", async () => {
+    const user = userEvent.setup();
+    const fetchOnly = vi.fn();
+    vi.stubGlobal("fetch", fetchOnly);
+    render(<ScamShield />);
+
+    await user.click(screen.getByRole("button", { name: "Urgent bank request" }));
+
+    expect(screen.getByLabelText("Message to check")).toHaveValue(
+      "URGENT: Your bank account will be locked today. Reply with your one-time code now.",
+    );
+    expect(fetchOnly).not.toHaveBeenCalled();
+  });
+
+  it("uses correct singular rule copy", async () => {
+    const user = userEvent.setup();
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json(highResult)));
+    render(<ScamShield />);
+
+    await submitMessage(user);
+
+    expect(await screen.findByText("Deterministic checks found 1 warning sign.")).toBeVisible();
+  });
+});

@@ -1,36 +1,72 @@
 {
   "app": {
     "name": "Guardian Circle",
-    "tagline": "Independent living, never alone."
+    "tagline": "Independent living, never alone.",
+    "skipToContent": "Skip to main content",
+    "primaryNavigation": "Primary navigation"
   },
   "nav": {
     "home": "Home",
+    "homeLong": "Senior Home",
     "scam": "Scam Shield",
+    "scamsShort": "Scams",
     "scan": "SafeHome Scan",
-    "dashboard": "Care Dashboard"
+    "homeScanShort": "Home scan",
+    "dashboard": "Care Dashboard",
+    "familyShort": "Family"
   },
   "home": {
     "title": "Good morning, {{name}}",
     "loading": "Preparing your home…",
     "welcome": "Welcome home",
-    "intro": "What would you like to do?"
+    "intro": "Choose what you need. Your Care Circle is close by.",
+    "quickActions": "Quick actions",
+    "sos": {
+      "eyebrow": "Need help now?",
+      "title": "Ask your Care Circle",
+      "description": "Send an alert to the shared family dashboard. In an emergency, call 000."
+    },
+    "tiles": {
+      "scam": { "title": "Check a message", "description": "Look for scam warning signs." },
+      "scan": { "title": "Review a room", "description": "Make possible home hazards visible." },
+      "family": { "title": "Open family dashboard", "description": "See Actions, alerts and progress." }
+    },
+    "circle": {
+      "eyebrow": "At a glance",
+      "title": "Your circle today",
+      "viewAll": "View family dashboard",
+      "openActions_one": "open Action",
+      "openActions_other": "open Actions",
+      "latestAlert": "Latest alert",
+      "noAlerts": "No alerts",
+      "allQuiet": "Nothing new needs attention.",
+      "noScan": "No room scan yet",
+      "indexValue": "Index {{value}} / 100",
+      "indexNote": "Illustrative open observations index; lower is better.",
+      "partial": "Some summary information is unavailable. The actions above still work."
+    }
   },
   "status": {
     "demo": "Demo",
     "mock": "Mock AI",
+    "mockCompact": "Mock",
     "real": "Live AI",
+    "realCompact": "Live",
     "checking": "Checking AI…",
     "offline": "Server unavailable"
   },
   "theme": {
     "highContrast": "High contrast",
-    "standard": "Standard contrast"
+    "standard": "Standard contrast",
+    "highContrastShort": "Contrast",
+    "standardShort": "Standard"
   },
   "ethics": {
     "informational": "Guardian Circle provides informational support. It does not replace emergency or medical services."
   },
   "sos": {
-    "button": "SOS – Ask for help",
+    "button": "SOS",
+    "homeButton": "SOS – Ask for help",
     "confirmTitle": "Send an SOS to your Care Circle?",
     "careCircleExplanation": "Your Care Circle is this shared Guardian Circle dashboard. This does not contact emergency services.",
     "cancel": "Cancel",
@@ -45,8 +81,15 @@
     "done": "Done"
   },
   "scam": {
+    "eyebrow": "Pause before you act",
     "title": "Scam Shield",
     "intro": "Paste a suspicious message. Guardian Circle checks common warning signs and explains what to do next.",
+    "examples": {
+      "title": "Try an example",
+      "bank": { "label": "Urgent bank request", "text": "URGENT: Your bank account will be locked today. Reply with your one-time code now." },
+      "prize": { "label": "Gift card prize", "text": "You won a prize. Buy a gift card and send the code to claim it." },
+      "legit": { "label": "Family dinner", "text": "Dinner is at 6 tonight. See you at home." }
+    },
     "label": "Message to check",
     "characters": "{{count}} of 5,000 characters",
     "required": "Enter a message to check.",
@@ -54,12 +97,14 @@
     "check": "Check this message",
     "checking": "Checking…",
     "checkFailed": "We could not check this message. Try again.",
+    "resultLabel": "Result",
     "risk": {
       "low": "No strong warning signs",
       "medium": "Some warning signs",
       "high": "High risk"
     },
-    "ruleEvidence": "Deterministic checks found {{count}} warning sign(s).",
+    "ruleEvidence_one": "Deterministic checks found {{count}} warning sign.",
+    "ruleEvidence_other": "Deterministic checks found {{count}} warning signs.",
     "warningSigns": "Warning signs",
     "nextStep": "Recommended next step",
     "askFamily": "Ask my family for help",
@@ -69,26 +114,37 @@
     "actionTitle": "Help me check a suspicious message"
   },
   "scan": {
+    "eyebrow": "Make the invisible visible",
     "title": "SafeHome Scan",
-    "intro": "Make possible room hazards visible, then decide what needs action.",
+    "intro": "Review possible room hazards, then choose what needs action.",
+    "chooseRoomPhoto": "Choose a room photo",
+    "chooseRoomPhotoDescription": "Use an illustrated demo room or upload your own photo.",
     "room": "Room",
-    "samples": "Try a demo room",
+    "samples": "Demo rooms",
     "useSample": "Analyze {{name}}",
     "upload": "Upload a room photo (JPEG or PNG, up to 5 MB)",
+    "uploadTitle": "Upload a room photo",
+    "uploadHint": "Drag and drop a JPEG or PNG here, or choose a file.",
+    "chooseFile": "Choose a room photo",
     "analyze": "Analyze this photo",
     "analyzing": "Analyzing…",
+    "loadingRoom": "Loading this room’s latest scan…",
     "loadFailed": "We could not load room data. Try again.",
     "chooseImage": "Choose a sample or photo first.",
     "invalidFile": "Choose a JPEG or PNG image.",
     "fileTooLarge": "The image must be 5 MB or smaller.",
     "analysisFailed": "The room analysis was not completed. Try again.",
+    "resultEyebrow": "Human review required",
     "result": "Room observations",
-    "openCount": "{{count}} open observation",
-    "openCount_other": "{{count}} open observations",
-    "progress": "{{before}} open observations → {{after}} open observations",
+    "openObservation_one": "{{count}} open observation",
+    "openObservation_other": "{{count}} open observations",
+    "progressSummary": "Before: {{before}} · Now: {{now}}",
     "lowerBetter": "Lower is better. 0 means no open observations.",
     "index": "Open observations index: {{value}} / 100",
     "indexDisclaimer": "Illustrative only. Not a fall-risk probability or a safety certification.",
+    "photoAlt": "Illustrated room submitted for observation review",
+    "photoCaption": "Select a numbered marker to view the matching observation.",
+    "selectObservation": "Select observation {{number}}: {{type}}",
     "observations": "Observation details",
     "severity": "Severity {{value}} of 5",
     "createAction": "Create action",
@@ -96,6 +152,12 @@
     "dismissed": "Suggestion dismissed.",
     "actionCreated": "Added to the Action Board.",
     "actionFailed": "The Action was not created. Try again.",
+    "actionTitle": "Review room observation: {{type}}",
+    "layoutEyebrow": "Orientation only",
+    "layoutTitle": "Approximate room layout",
+    "layoutCaption": "A generic low-poly room for marker orientation. Approximate, not measured.",
+    "layoutAria": "Approximate room layout with {{count}} numbered observations",
+    "layoutLoading": "Loading approximate room layout…",
     "verificationResults": "Re-scan verification",
     "verification": {
       "verified": "A resolved Action is now verified: this re-scan no longer reports the observation.",
@@ -104,11 +166,17 @@
     }
   },
   "dashboard": {
+    "eyebrow": "Care Circle",
     "title": "Care Dashboard",
     "intro": "Turn observations into assigned work and verified outcomes.",
     "refresh": "Refresh",
+    "summaryLabel": "Care summary",
+    "awaitingVerification": "Awaiting verification",
+    "alertsThisWeek": "Alerts this week",
+    "boardEyebrow": "Closed-loop work",
     "actionBoard": "Action Board",
     "column": { "pending": "Pending", "resolved": "Resolved", "verified": "Verified" },
+    "kind": { "hazard": "Home safety", "scam": "Scam check" },
     "status": {
       "detected": "Detected",
       "confirmed": "Confirmed",
@@ -132,11 +200,15 @@
     "viewHistory": "View history",
     "rescanRequired": "A same-room re-scan is required to verify this observation.",
     "emptyColumn": "No Actions in this column.",
+    "alertsEyebrow": "Recent activity",
     "alerts": "Alerts feed",
     "emptyAlerts": "No recent alerts.",
+    "alertType": { "unsafe_home": "Home safety", "sos": "SOS", "scam_high": "Scam risk", "low_mood": "Low mood" },
     "historyTitle": "History: {{title}}",
     "confirmTransition": "Confirm status: {{status}}",
     "note": "Note",
+    "verificationNote": "How did you verify the sender?",
+    "verificationHelp": "Name the independently found official website, app, card number, statement or branch.",
     "cancel": "Cancel",
     "confirm": "Confirm change",
     "close": "Close",

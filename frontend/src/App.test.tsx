@@ -38,14 +38,13 @@ describe("Guardian Circle shell", () => {
     render(<App />);
 
     expect(await screen.findByRole("heading", { name: "Good morning, Margaret" })).toBeInTheDocument();
-    expect(await screen.findByText("Mock AI")).toBeInTheDocument();
-    expect(await screen.findByText("Demo")).toBeInTheDocument();
+    expect(await screen.findByText("Demo · Mock")).toBeInTheDocument();
   });
 
   it("offers four large labelled navigation links", () => {
     render(<App />);
 
-    expect(screen.getByRole("link", { name: "Home" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Senior Home" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Scam Shield" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "SafeHome Scan" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Care Dashboard" })).toBeInTheDocument();
@@ -55,9 +54,9 @@ describe("Guardian Circle shell", () => {
     const user = userEvent.setup();
     render(<App />);
 
-    for (const route of ["Scam Shield", "SafeHome Scan", "Care Dashboard", "Home"]) {
+    for (const route of ["Scam Shield", "SafeHome Scan", "Care Dashboard", "Senior Home"]) {
       await user.click(screen.getByRole("link", { name: route }));
-      expect(screen.getByRole("button", { name: "SOS – Ask for help" })).toBeVisible();
+      expect(screen.getByRole("button", { name: "SOS" })).toBeVisible();
     }
   });
 
@@ -71,12 +70,25 @@ describe("Guardian Circle shell", () => {
     render(<App />);
 
     expect(await screen.findByRole("heading", { name: heading })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "SOS – Ask for help" })).toBeVisible();
+    expect(screen.getByRole("button", { name: "SOS" })).toBeVisible();
+  });
+
+  it("keeps the high-contrast toggle functional", async () => {
+    const user = userEvent.setup();
+    render(<App />);
+
+    const toggle = screen.getByRole("button", { name: "Contrast" });
+    await user.click(toggle);
+
+    expect(document.documentElement).toHaveAttribute("data-theme", "high-contrast");
+    expect(toggle).toHaveAttribute("aria-pressed", "true");
   });
 
   it("defines the required Senior-mode size tokens", () => {
     expect(tokens).toContain("--font-size-base: 1.25rem");
     expect(tokens).toContain("--touch-target-min: 4rem");
     expect(tokens).toContain("min-height: var(--touch-target-min)");
+    expect(tokens).not.toContain("min-width: 20rem");
+    expect(tokens).toContain("@media (min-width: 64rem)");
   });
 });

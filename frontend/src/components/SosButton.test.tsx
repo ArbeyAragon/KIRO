@@ -29,7 +29,7 @@ describe("honest SOS delivery", () => {
     vi.stubGlobal("fetch", fetchMock);
     render(<SosButton />);
 
-    await user.click(screen.getByRole("button", { name: "SOS – Ask for help" }));
+    await user.click(screen.getByRole("button", { name: "SOS" }));
     expect(screen.getByRole("button", { name: "Cancel" })).toHaveFocus();
     expect(fetchMock).not.toHaveBeenCalled();
 
@@ -50,7 +50,7 @@ describe("honest SOS delivery", () => {
     vi.stubGlobal("fetch", fetchMock);
     render(<SosButton />);
 
-    await user.click(screen.getByRole("button", { name: "SOS – Ask for help" }));
+    await user.click(screen.getByRole("button", { name: "SOS" }));
     await user.click(screen.getByRole("button", { name: "Cancel" }));
 
     expect(fetchMock).not.toHaveBeenCalled();
@@ -62,7 +62,7 @@ describe("honest SOS delivery", () => {
     vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("offline")));
     render(<SosButton />);
 
-    await user.click(screen.getByRole("button", { name: "SOS – Ask for help" }));
+    await user.click(screen.getByRole("button", { name: "SOS" }));
     await user.click(screen.getByRole("button", { name: "Yes, send help" }));
 
     expect(await screen.findByRole("heading", { name: "Not sent – call emergency services now: 000" })).toBeInTheDocument();
@@ -77,7 +77,7 @@ describe("honest SOS delivery", () => {
     setOnline(false);
     render(<SosButton />);
 
-    await user.click(screen.getByRole("button", { name: "SOS – Ask for help" }));
+    await user.click(screen.getByRole("button", { name: "SOS" }));
     await user.click(screen.getByRole("button", { name: "Yes, send help" }));
 
     expect(await screen.findByText("000")).toBeVisible();

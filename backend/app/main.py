@@ -33,6 +33,10 @@ def _mount_frontend(app: FastAPI, dist: Path) -> None:
     if assets.is_dir():
         app.mount("/assets", StaticFiles(directory=assets), name="frontend-assets")
 
+    @app.head("/", include_in_schema=False)
+    async def frontend_root_head() -> FileResponse:
+        return FileResponse(index)
+
     @app.get("/", include_in_schema=False)
     async def frontend_root() -> FileResponse:
         return FileResponse(index)

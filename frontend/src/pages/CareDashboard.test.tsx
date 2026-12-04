@@ -21,7 +21,10 @@ const actions: ActionResponse[] = [
   { ...base, id: "verified", title: "Bank message", kind: "scam", status: "verified", assignee: "Jordan" },
 ];
 const alerts = [
+  { id: 4, type: "unsafe_home", message: "A recent room scan needs review.", status: "new", created_at: "2026-12-03T08:00:00Z" },
+  { id: 3, type: "scam_high", message: "A message was marked high risk.", status: "new", created_at: "2026-12-03T07:30:00Z" },
   { id: 2, type: "sos", message: "Margaret sent an SOS alert.", status: "new", created_at: "2026-12-03T07:00:00Z" },
+  { id: 1, type: "low_mood", message: "Margaret reported a low mood.", status: "acknowledged", created_at: "2026-12-02T07:00:00Z" },
 ];
 const fetchMock = vi.fn();
 
@@ -80,8 +83,8 @@ describe("Care Dashboard Action Board", () => {
 
     const dialog = await screen.findByRole("dialog", { name: "History: Loose rug" });
     const entries = within(dialog).getAllByRole("listitem");
-    expect(entries[0]).toHaveTextContent("detected");
-    expect(entries[1]).toHaveTextContent("confirmed");
+    expect(entries[0]).toHaveTextContent("Detected");
+    expect(entries[1]).toHaveTextContent("Confirmed");
   });
 
   it("asks for confirmation and posts an allowed transition", async () => {
@@ -110,5 +113,41 @@ describe("Care Dashboard Action Board", () => {
 
     expect(screen.getByRole("dialog", { name: "Confirm status: Dismissed" })).toBeVisible();
     expect(fetchMock.mock.calls.some(([url]) => String(url).includes("/transition"))).toBe(false);
+  });
+});
+
+
+describe("Care Dashboard responsive summary", () => {
+  it("shows summary stats, polished alert labels and day-first dates", async () => {
+    renderDashboard();
+
+    const summary = await screen.findByLabelText("Care summary");
+    expect(within(summary).getByText("2")).toBeVisible();
+    expect(within(summary).getAllByText("1")).toHaveLength(2);
+    expect(within(summary).getByText("4")).toBeVisible();
+    expect(screen.getAllByText("Home safety").length).toBeGreaterThan(0);
+    expect(screen.getByText("Scam risk")).toBeVisible();
+    expect(screen.getByText("Low mood")).toBeVisible();
+    expect(screen.getAllByText("3 Dec 2026").length).toBeGreaterThan(0);
+  });
+
+  it("uses segmented Action Board tabs on mobile", async () => {
+    const user = userEvent.setup();
+    vi.stubGlobal("matchMedia", vi.fn().mockImplementation((query: string) => ({
+      matches: query.includes("max-width"),
+      media: query,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    })));
+    renderDashboard();
+
+    const tabs = await screen.findByRole("tablist", { name: "Action Board" });
+    expect(within(tabs).getByRole("tab", { name: /Pending/ })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByText("Loose rug")).toBeVisible();
+    expect(screen.queryByText("Hallway cable")).not.toBeInTheDocument();
+
+    await user.click(within(tabs).getByRole("tab", { name: /Resolved/ }));
+    expect(await screen.findByText("Hallway cable")).toBeVisible();
+    expect(screen.queryByText("Loose rug")).not.toBeInTheDocument();
   });
 });

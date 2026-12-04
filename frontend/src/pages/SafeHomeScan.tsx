@@ -1,4 +1,12 @@
-import { ChangeEvent, useEffect, useRef, useState } from "react";
+import {
+  CheckCircle2,
+  Image as ImageIcon,
+  PlusCircle,
+  ScanLine,
+  Upload,
+  X,
+} from "lucide-react";
+import { ChangeEvent, DragEvent, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { ApproximateRoomLayout } from "../components/ApproximateRoomLayout";
@@ -26,16 +34,20 @@ export function SafeHomeScan() {
   const { t, i18n } = useTranslation();
   const [rooms, setRooms] = useState<RoomResponse[]>([]);
   const [roomId, setRoomId] = useState("");
+  const [roomLoading, setRoomLoading] = useState(false);
   const [samples, setSamples] = useState<SampleImageResponse[]>([]);
   const [latestScans, setLatestScans] = useState<ScanSummaryResponse[]>([]);
   const [result, setResult] = useState<ScanDetailResponse | null>(null);
+  const [selectedObservationId, setSelectedObservationId] = useState<string | null>(null);
   const [previousCount, setPreviousCount] = useState<number | null>(null);
   const [file, setFile] = useState<File | null>(null);
+  const [dragActive, setDragActive] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [dismissed, setDismissed] = useState<Set<string>>(new Set());
   const [createdActions, setCreatedActions] = useState<Set<string>>(new Set());
   const actionKeys = useRef(new Map<string, string>());
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     let active = true;
@@ -58,23 +70,35 @@ export function SafeHomeScan() {
   useEffect(() => {
     if (!roomId) return;
     let active = true;
+    setRoomLoading(true);
+    setResult(null);
+    setLatestScans([]);
+    setPreviousCount(null);
+    setSelectedObservationId(null);
+    setDismissed(new Set());
+    setCreatedActions(new Set());
+    setFile(null);
     void apiGet<ScanSummaryResponse[]>(`/api/rooms/${roomId}/scans`)
       .then(async (scans) => {
         if (!active) return;
         setLatestScans(scans);
         if (scans[0]) {
           const detail = await apiGet<ScanDetailResponse>(`/api/scans/${scans[0].id}`);
-          if (active) setResult(detail);
+          if (active) {
+            setResult(detail);
+            setSelectedObservationId(detail.observations[0]?.id ?? null);
+          }
         }
       })
-      .catch(() => active && setError(t("scan.loadFailed")));
+      .catch(() => active && setError(t("scan.loadFailed")))
+      .finally(() => active && setRoomLoading(false));
     return () => {
       active = false;
     };
   }, [roomId, t]);
 
   async function submitScan(sampleId?: string) {
-    if (!roomId || (!sampleId && !file)) {
+    if (!roomId || roomLoading || (!sampleId && !file)) {
       setError(t("scan.chooseImage"));
       return;
     }
@@ -93,6 +117,7 @@ export function SafeHomeScan() {
       );
       setPreviousCount(before);
       setResult(scan);
+      setSelectedObservationId(scan.observations[0]?.id ?? null);
       setLatestScans((items) => [scan, ...items]);
       setDismissed(new Set());
       setCreatedActions(new Set());
@@ -103,8 +128,7 @@ export function SafeHomeScan() {
     }
   }
 
-  function chooseFile(event: ChangeEvent<HTMLInputElement>) {
-    const selected = event.target.files?.[0] ?? null;
+  function acceptFile(selected: File | null) {
     if (selected && !["image/jpeg", "image/png"].includes(selected.type)) {
       setFile(null);
       setError(t("scan.invalidFile"));
@@ -119,6 +143,16 @@ export function SafeHomeScan() {
     setFile(selected);
   }
 
+  function chooseFile(event: ChangeEvent<HTMLInputElement>) {
+    acceptFile(event.target.files?.[0] ?? null);
+  }
+
+  function dropFile(event: DragEvent<HTMLDivElement>) {
+    event.preventDefault();
+    setDragActive(false);
+    acceptFile(event.dataTransfer.files?.[0] ?? null);
+  }
+
   async function createAction(observationId: string, type: string) {
     const key = actionKeys.current.get(observationId) ?? newKey();
     actionKeys.current.set(observationId, key);
@@ -128,7 +162,7 @@ export function SafeHomeScan() {
         {
           source_type: "observation",
           source_id: observationId,
-          title: `Review room observation: ${type.replaceAll("_", " ")}`,
+          title: t("scan.actionTitle", { type: type.replaceAll("_", " ") }),
           actor_type: "caregiver",
         },
         { "Idempotency-Key": key },
@@ -139,49 +173,96 @@ export function SafeHomeScan() {
     }
   }
 
+  const openLabel = (count: number) => t("scan.openObservation", { count });
+
   return (
-    <section className="page-card scan-page">
-      <h1>{t("scan.title")}</h1>
-      <p>{t("scan.intro")}</p>
+    <section className="feature-page scan-page">
+      <header className="page-heading">
+        <span className="page-heading-icon" aria-hidden="true"><ScanLine size={30} /></span>
+        <div>
+          <p className="eyebrow">{t("scan.eyebrow")}</p>
+          <h1>{t("scan.title")}</h1>
+          <p>{t("scan.intro")}</p>
+        </div>
+      </header>
 
-      <label htmlFor="room-select">{t("scan.room")}</label>
-      <select id="room-select" value={roomId} onChange={(event) => setRoomId(event.target.value)}>
-        {rooms.map((room) => <option key={room.id} value={room.id}>{room.name}</option>)}
-      </select>
+      <section className="scan-controls" aria-labelledby="scan-controls-heading">
+        <div className="scan-control-heading">
+          <div>
+            <h2 id="scan-controls-heading">{t("scan.chooseRoomPhoto")}</h2>
+            <p>{t("scan.chooseRoomPhotoDescription")}</p>
+          </div>
+          <label className="room-select-label" htmlFor="room-select">
+            {t("scan.room")}
+            <select id="room-select" value={roomId} onChange={(event) => setRoomId(event.target.value)}>
+              {rooms.map((room) => <option key={room.id} value={room.id}>{room.name}</option>)}
+            </select>
+          </label>
+        </div>
 
-      <section aria-labelledby="sample-heading">
-        <h2 id="sample-heading">{t("scan.samples")}</h2>
-        <div className="sample-grid">
-          {samples.map((sample) => (
-            <button key={sample.id} type="button" disabled={busy} onClick={() => void submitScan(sample.id)}>
-              <img src={sample.image_url} alt="" />
-              {t("scan.useSample", { name: sample.name })}
+        <div className="scan-input-grid">
+          <section className="sample-picker" aria-labelledby="sample-heading">
+            <h3 id="sample-heading">{t("scan.samples")}</h3>
+            <div className="sample-grid">
+              {samples.map((sample) => (
+                <button key={sample.id} type="button" disabled={busy || roomLoading} onClick={() => void submitScan(sample.id)}>
+                  <img src={sample.image_url} alt="" />
+                  <span><ImageIcon size={20} aria-hidden="true" /> {t("scan.useSample", { name: sample.name })}</span>
+                </button>
+              ))}
+            </div>
+          </section>
+
+          <div
+            className={`upload-dropzone ${dragActive ? "is-dragging" : ""}`}
+            onDragEnter={(event) => { event.preventDefault(); setDragActive(true); }}
+            onDragOver={(event) => event.preventDefault()}
+            onDragLeave={() => setDragActive(false)}
+            onDrop={dropFile}
+          >
+            <Upload size={30} aria-hidden="true" />
+            <strong>{t("scan.uploadTitle")}</strong>
+            <span>{t("scan.uploadHint")}</span>
+            <input
+              ref={fileInputRef}
+              id="room-photo"
+              className="visually-hidden-file"
+              type="file"
+              accept="image/jpeg,image/png"
+              onChange={chooseFile}
+            />
+            <button type="button" className="secondary-button" onClick={() => fileInputRef.current?.click()}>
+              {t("scan.chooseFile")}
             </button>
-          ))}
+            {file && <span className="selected-file"><CheckCircle2 size={18} aria-hidden="true" /> {file.name}</span>}
+            <button type="button" className="primary-button" disabled={busy || !file || roomLoading} onClick={() => void submitScan()}>
+              <ScanLine size={20} aria-hidden="true" /> {t(busy ? "scan.analyzing" : "scan.analyze")}
+            </button>
+          </div>
         </div>
       </section>
 
-      <div className="upload-row">
-        <label htmlFor="room-photo">{t("scan.upload")}</label>
-        <input id="room-photo" type="file" accept="image/jpeg,image/png" onChange={chooseFile} />
-        <button type="button" disabled={busy || !file} onClick={() => void submitScan()}>
-          {t(busy ? "scan.analyzing" : "scan.analyze")}
-        </button>
-      </div>
       {error && <p className="form-error" role="alert">{error}</p>}
+      {roomLoading && <p className="inline-notice" role="status">{t("scan.loadingRoom")}</p>}
 
       {result && (
         <section className="scan-result" aria-labelledby="scan-result-heading">
           <div className="result-heading-row">
-            <h2 id="scan-result-heading">{t("scan.result")}</h2>
+            <div>
+              <p className="eyebrow">{t("scan.resultEyebrow")}</p>
+              <h2 id="scan-result-heading">{t("scan.result")}</h2>
+            </div>
             <SourceBadge source={result.source} />
           </div>
 
           <div className="observation-progress" aria-live="polite">
             <p className="progress-words">
               {previousCount === null
-                ? t("scan.openCount", { count: result.observations.length })
-                : t("scan.progress", { before: previousCount, after: result.observations.length })}
+                ? openLabel(result.observations.length)
+                : t("scan.progressSummary", {
+                    before: openLabel(previousCount),
+                    now: openLabel(result.observations.length),
+                  })}
             </p>
             <p>{t("scan.lowerBetter")}</p>
             <p className="secondary-index">
@@ -201,32 +282,60 @@ export function SafeHomeScan() {
             </section>
           )}
 
-          <PhotoObservationOverlay scanId={result.id} observations={result.observations} />
+          <div className="scan-review-grid">
+            <PhotoObservationOverlay
+              scanId={result.id}
+              observations={result.observations}
+              selectedId={selectedObservationId}
+              onSelect={setSelectedObservationId}
+            />
 
-          <section aria-labelledby="observation-list-heading">
-            <h2 id="observation-list-heading">{t("scan.observations")}</h2>
-            <ol className="observation-list">
-              {result.observations.map((observation, index) => (
-                <li key={observation.id} className={dismissed.has(observation.id) ? "dismissed-observation" : ""}>
-                  <h3>#{index + 1} {observation.type.replaceAll("_", " ")}</h3>
-                  <p>{t("scan.severity", { value: observation.severity })}</p>
-                  <p>{observation.fix}</p>
-                  {createdActions.has(observation.id) ? (
-                    <p role="status">{t("scan.actionCreated")}</p>
-                  ) : dismissed.has(observation.id) ? (
-                    <p role="status">{t("scan.dismissed")}</p>
-                  ) : (
-                    <div className="observation-actions">
-                      <button type="button" onClick={() => void createAction(observation.id, observation.type)}>{t("scan.createAction")}</button>
-                      <button type="button" onClick={() => setDismissed((items) => new Set(items).add(observation.id))}>{t("scan.dismiss")}</button>
-                    </div>
-                  )}
-                </li>
-              ))}
-            </ol>
-          </section>
+            <section className="observation-details" aria-labelledby="observation-list-heading">
+              <h3 id="observation-list-heading">{t("scan.observations")}</h3>
+              <ol className="observation-list">
+                {result.observations.map((observation, index) => {
+                  const selected = selectedObservationId === observation.id;
+                  return (
+                    <li
+                      key={observation.id}
+                      className={`${selected ? "is-selected" : ""} ${dismissed.has(observation.id) ? "dismissed-observation" : ""}`}
+                      aria-current={selected ? "true" : undefined}
+                      onMouseEnter={() => setSelectedObservationId(observation.id)}
+                    >
+                      <button
+                        type="button"
+                        className="observation-select"
+                        onClick={() => setSelectedObservationId(observation.id)}
+                      >
+                        <span className={`observation-list-number severity-${observation.severity}`}>{index + 1}</span>
+                        <span>
+                          <strong>{observation.type.replaceAll("_", " ")}</strong>
+                          <small>{t("scan.severity", { value: observation.severity })}</small>
+                        </span>
+                      </button>
+                      <p>{observation.fix}</p>
+                      {createdActions.has(observation.id) ? (
+                        <p className="action-confirmation" role="status"><CheckCircle2 size={18} aria-hidden="true" /> {t("scan.actionCreated")}</p>
+                      ) : dismissed.has(observation.id) ? (
+                        <p role="status"><X size={18} aria-hidden="true" /> {t("scan.dismissed")}</p>
+                      ) : selected ? (
+                        <div className="observation-actions">
+                          <button type="button" onClick={() => void createAction(observation.id, observation.type)}><PlusCircle size={18} aria-hidden="true" /> {t("scan.createAction")}</button>
+                          <button type="button" onClick={() => setDismissed((items) => new Set(items).add(observation.id))}><X size={18} aria-hidden="true" /> {t("scan.dismiss")}</button>
+                        </div>
+                      ) : null}
+                    </li>
+                  );
+                })}
+              </ol>
+            </section>
+          </div>
 
-          <ApproximateRoomLayout observations={result.observations} />
+          <ApproximateRoomLayout
+            observations={result.observations}
+            selectedId={selectedObservationId}
+            onSelect={setSelectedObservationId}
+          />
           <EthicsNotice />
         </section>
       )}

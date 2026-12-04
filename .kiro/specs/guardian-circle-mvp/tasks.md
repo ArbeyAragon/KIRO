@@ -165,6 +165,16 @@ Scope: 36-hour hackathon MVP. MOCK_MODE is the default locally; real Bedrock Nov
   - **Tests added:** image validation, mocked vision schema, fallback label and explicit-only Action creation.
   - _Requirements: 2.14_
 
+- [x] 19. Responsive UI polish
+  - Rework the global shell mobile-first: compact header and bottom tabs below 768px, useful two-column layouts at tablet widths, and a left sidebar with centered max-width content at 1024px and above. Keep one accessible navigation, high contrast, 20px body text, 64px targets, keyboard focus and reduced motion. Keep SOS visible in normal layout without covering content.
+  - Turn Senior Home into a usable launch surface with date, large SOS, three module tiles and a summary from existing Actions, Alerts and Scan APIs.
+  - Polish Scam Shield with fictional example chips, icon+text risk states and flatter result/action presentation without changing analysis or Action behavior.
+  - Replace flat sample images with clear illustrated rooms aligned to the pinned bounding boxes. Synchronize selected photo marker, Observation list and lazy-loaded low-poly Three.js room pins.
+  - Make SafeHome photo/list responsive, style upload/drop interaction, use correct open-observation plurals and preserve honest Source/index disclaimers.
+  - Add Dashboard stats, icon+text status chips, mobile segmented board tabs, desktop columns, Title Case Alert labels and human-readable dates.
+  - Save mobile and desktop screenshots for every route under `docs/screenshots/` and link them from README.
+  - **Tests:** shell/navigation/SOS labels, Home summary, Scam examples, plurals, marker/list/3D selection, Dashboard tabs/stats/labels, no-overflow browser checks at 375x812, 768x1024 and 1440x900; full backend/frontend suites and production build.
+
 ## After local P0 (separate approval)
 
 - Create and push a public GitHub repository with `.kiro/` visible.

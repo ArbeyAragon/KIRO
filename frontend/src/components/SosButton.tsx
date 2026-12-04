@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from "react";
+import { Siren } from "lucide-react";
+import { useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { apiPost, type AlertResponse } from "../lib/api";
@@ -11,16 +12,22 @@ interface SOSResponse {
   delivery: "persisted";
 }
 
+interface SosButtonProps {
+  variant?: "header" | "home";
+}
+
 function newIdempotencyKey(): string {
   if (typeof crypto.randomUUID === "function") return crypto.randomUUID();
   return `sos-${Date.now()}-${Math.random().toString(36).slice(2)}`;
 }
 
-export function SosButton() {
+export function SosButton({ variant = "header" }: SosButtonProps) {
   const { t } = useTranslation();
+  const titleId = useId();
   const [state, setState] = useState<SOSState>("idle");
   const [alertId, setAlertId] = useState<number | null>(null);
   const keyRef = useRef<string | null>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
   const cancelRef = useRef<HTMLButtonElement>(null);
   const statusHeadingRef = useRef<HTMLHeadingElement>(null);
 
@@ -38,6 +45,7 @@ export function SosButton() {
   function closeDialog() {
     keyRef.current = null;
     setState("idle");
+    window.setTimeout(() => triggerRef.current?.focus(), 0);
   }
 
   async function sendSOS() {
@@ -73,8 +81,14 @@ export function SosButton() {
 
   return (
     <>
-      <button className="sos-fixed-button" type="button" onClick={openConfirmation}>
-        {t("sos.button")}
+      <button
+        ref={triggerRef}
+        className={`sos-button sos-button-${variant}`}
+        type="button"
+        onClick={openConfirmation}
+      >
+        <Siren aria-hidden="true" size={variant === "home" ? 36 : 24} />
+        <span>{t(variant === "home" ? "sos.homeButton" : "sos.button")}</span>
       </button>
 
       {state !== "idle" && (
@@ -83,11 +97,14 @@ export function SosButton() {
             className="sos-dialog"
             role="dialog"
             aria-modal="true"
-            aria-labelledby="sos-dialog-title"
+            aria-labelledby={titleId}
+            onKeyDown={(event) => {
+              if (event.key === "Escape" && state === "confirm") closeDialog();
+            }}
           >
             {state === "confirm" && (
               <>
-                <h2 id="sos-dialog-title">{t("sos.confirmTitle")}</h2>
+                <h2 id={titleId}>{t("sos.confirmTitle")}</h2>
                 <p>{t("sos.careCircleExplanation")}</p>
                 <EthicsNotice />
                 <div className="dialog-actions">
@@ -103,14 +120,14 @@ export function SosButton() {
 
             {state === "sending" && (
               <>
-                <h2 id="sos-dialog-title">{t("sos.sending")}</h2>
+                <h2 id={titleId}>{t("sos.sending")}</h2>
                 <p role="status">{t("sos.waitingForConfirmation")}</p>
               </>
             )}
 
             {state === "delivered" && (
               <>
-                <h2 id="sos-dialog-title" ref={statusHeadingRef} tabIndex={-1}>
+                <h2 id={titleId} ref={statusHeadingRef} tabIndex={-1}>
                   {t("sos.delivered")}
                 </h2>
                 <p role="status">{t("sos.alertReference", { id: alertId })}</p>
@@ -121,7 +138,7 @@ export function SosButton() {
 
             {state === "failed" && (
               <>
-                <h2 id="sos-dialog-title" ref={statusHeadingRef} tabIndex={-1}>
+                <h2 id={titleId} ref={statusHeadingRef} tabIndex={-1}>
                   {t("sos.failed")}
                 </h2>
                 <p className="emergency-number" role="alert">000</p>

@@ -37,3 +37,10 @@ def test_unknown_route_uses_standard_error_shape() -> None:
     assert response.json() == {
         "error": {"code": "not_found", "message": "Not Found"}
     }
+
+
+def test_health_head_probe_returns_200_without_body() -> None:
+    response = client_for().head("/health")
+
+    assert response.status_code == 200
+    assert response.content == b""

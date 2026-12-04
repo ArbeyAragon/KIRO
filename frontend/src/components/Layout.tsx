@@ -1,16 +1,23 @@
+import {
+  Contrast,
+  HeartHandshake,
+  Home,
+  House,
+  ShieldAlert,
+  UsersRound,
+} from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { NavLink, Outlet } from "react-router-dom";
+import { Link, NavLink, Outlet } from "react-router-dom";
 
-import { DemoBanner } from "./DemoBanner";
-import { ModeIndicator } from "./ModeIndicator";
+import { AppStatus } from "./AppStatus";
 import { SosButton } from "./SosButton";
 
 const navigation = [
-  { to: "/", label: "nav.home", end: true },
-  { to: "/scam", label: "nav.scam", end: false },
-  { to: "/scan", label: "nav.scan", end: false },
-  { to: "/dashboard", label: "nav.dashboard", end: false },
+  { to: "/", short: "nav.home", long: "nav.homeLong", icon: Home, end: true },
+  { to: "/scam", short: "nav.scamsShort", long: "nav.scam", icon: ShieldAlert, end: false },
+  { to: "/scan", short: "nav.homeScanShort", long: "nav.scan", icon: House, end: false },
+  { to: "/dashboard", short: "nav.familyShort", long: "nav.dashboard", icon: UsersRound, end: false },
 ] as const;
 
 export function Layout() {
@@ -26,33 +33,54 @@ export function Layout() {
   return (
     <>
       <a className="skip-link" href="#main-content">
-        Skip to main content
+        {t("app.skipToContent")}
       </a>
-      <div className="app-shell">
-        <header className="app-header">
-          <p className="brand" aria-label={t("app.tagline")}>
-            <strong>{t("app.name")}</strong>
-          </p>
-          <div className="status-row">
-            <DemoBanner />
-            <ModeIndicator />
-            <button className="theme-button" type="button" onClick={toggleTheme}>
-              {t(highContrast ? "theme.standard" : "theme.highContrast")}
-            </button>
-          </div>
-        </header>
-        <main id="main-content">
-          <Outlet />
-        </main>
+      <div className="app-frame">
+        <div className="app-rail">
+          <header className="app-header">
+            <Link className="brand" to="/" aria-label={`${t("app.name")}: ${t("app.tagline")}`}>
+              <span className="brand-mark" aria-hidden="true"><HeartHandshake size={28} /></span>
+              <span className="brand-copy">
+                <strong>{t("app.name")}</strong>
+                <small>{t("app.tagline")}</small>
+              </span>
+            </Link>
+            <div className="header-actions">
+              <AppStatus />
+              <button
+                className="icon-label-button contrast-button"
+                type="button"
+                aria-pressed={highContrast}
+                aria-label={t(highContrast ? "theme.standardShort" : "theme.highContrastShort")}
+                onClick={toggleTheme}
+              >
+                <Contrast size={22} aria-hidden="true" />
+                <span>{t(highContrast ? "theme.standardShort" : "theme.highContrastShort")}</span>
+              </button>
+              <SosButton />
+            </div>
+          </header>
+
+          <nav className="primary-nav" aria-label={t("app.primaryNavigation")}>
+            {navigation.map((item) => {
+              const Icon = item.icon;
+              return (
+                <NavLink key={item.to} to={item.to} end={item.end} aria-label={t(item.long)}>
+                  <Icon size={24} aria-hidden="true" />
+                  <span className="nav-label-short">{t(item.short)}</span>
+                  <span className="nav-label-long">{t(item.long)}</span>
+                </NavLink>
+              );
+            })}
+          </nav>
+        </div>
+
+        <div className="app-content-column">
+          <main id="main-content" className="app-main">
+            <Outlet />
+          </main>
+        </div>
       </div>
-      <SosButton />
-      <nav className="bottom-nav" aria-label="Primary navigation">
-        {navigation.map((item) => (
-          <NavLink key={item.to} to={item.to} end={item.end}>
-            {t(item.label)}
-          </NavLink>
-        ))}
-      </nav>
     </>
   );
 }

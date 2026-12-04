@@ -114,7 +114,7 @@ def test_fallback_scan_cannot_verify_action(tmp_path) -> None:
     loose_rug = next(item for item in before["observations"] if item["type"] == "loose_rug")
     action = create_resolved_action(client, loose_rug["id"], "fallback")
 
-    base = (_SAMPLE_DIR / "room_safe.jpg").read_bytes()
+    base = (_SAMPLE_DIR / "room_safe.png").read_bytes()
     nonce = 0
     while int(hashlib.sha256(base + str(nonce).encode()).hexdigest(), 16) % 3 != 0:
         nonce += 1
@@ -122,7 +122,7 @@ def test_fallback_scan_cannot_verify_action(tmp_path) -> None:
     response = client.post(
         f"/api/rooms/{room_id}/scans",
         data={"previous_scan_id": before["id"]},
-        files={"file": ("room.jpg", safe_variant, "image/jpeg")},
+        files={"file": ("room.png", safe_variant, "image/png")},
     )
 
     assert response.status_code == 200

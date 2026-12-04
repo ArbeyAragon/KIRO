@@ -1,56 +1,100 @@
-import { Html, OrbitControls } from "@react-three/drei";
-import { Canvas } from "@react-three/fiber";
+import { Component, lazy, Suspense, useEffect, useState, type ErrorInfo, type ReactNode } from "react";
+import { useTranslation } from "react-i18next";
 
 import type { ObservationResponse } from "../lib/api";
-import { zoneCoordinates } from "../lib/observations";
+
+const RoomLayoutScene = lazy(() => import("./RoomLayoutScene"));
 
 interface ApproximateRoomLayoutProps {
   observations: ObservationResponse[];
+  selectedId: string | null;
+  onSelect: (id: string) => void;
 }
 
-function LayoutScene({ observations }: ApproximateRoomLayoutProps) {
-  return (
-    <>
-      <ambientLight intensity={1.3} />
-      <directionalLight position={[4, 6, 4]} intensity={1.5} />
-      <mesh position={[0, 0, 0]}>
-        <boxGeometry args={[6, 0.15, 6]} />
-        <meshStandardMaterial color="#d9e3e8" />
-      </mesh>
-      {observations.map((observation, index) => {
-        const position = zoneCoordinates[observation.position] ?? [0, 0.3, 0];
-        return (
-          <mesh key={observation.id} position={position}>
-            <sphereGeometry args={[0.32, 24, 24]} />
-            <meshStandardMaterial color={observation.severity >= 4 ? "#b1121b" : observation.severity === 3 ? "#c65b00" : "#8a6d00"} />
-            <Html center><span className="layout-marker-label">{index + 1}</span></Html>
-          </mesh>
-        );
-      })}
-      <OrbitControls enablePan={false} minDistance={5} maxDistance={10} />
-    </>
+class SceneErrorBoundary extends Component<{ fallback: ReactNode; children: ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError() { return { failed: true }; }
+  componentDidCatch(_error: Error, _info: ErrorInfo) { /* Accessible fallback is rendered. */ }
+  render() { return this.state.failed ? this.props.fallback : this.props.children; }
+}
+
+function canUseWebGL(): boolean {
+  if (typeof document === "undefined" || typeof WebGLRenderingContext === "undefined") return false;
+  try {
+    const canvas = document.createElement("canvas");
+    return Boolean(canvas.getContext("webgl2") || canvas.getContext("webgl"));
+  } catch {
+    return false;
+  }
+}
+
+function useReducedMotion(): boolean {
+  const [reduced, setReduced] = useState(false);
+  useEffect(() => {
+    if (!window.matchMedia) return;
+    const query = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const update = () => setReduced(query.matches);
+    update();
+    query.addEventListener?.("change", update);
+    return () => query.removeEventListener?.("change", update);
+  }, []);
+  return reduced;
+}
+
+export function ApproximateRoomLayout({ observations, selectedId, onSelect }: ApproximateRoomLayoutProps) {
+  const { t } = useTranslation();
+  const [webgl, setWebgl] = useState(false);
+  const [compact, setCompact] = useState(false);
+  const reducedMotion = useReducedMotion();
+
+  useEffect(() => {
+    setWebgl(canUseWebGL());
+    const query = window.matchMedia?.("(max-width: 47.99rem)");
+    const update = () => setCompact(Boolean(query?.matches));
+    update();
+    query?.addEventListener?.("change", update);
+    return () => query?.removeEventListener?.("change", update);
+  }, []);
+
+  const textFallback = (
+    <div className="layout-text-fallback" role="img" aria-label={t("scan.layoutAria", { count: observations.length })}>
+      {observations.map((observation, index) => (
+        <button
+          type="button"
+          key={observation.id}
+          aria-pressed={selectedId === observation.id}
+          onClick={() => onSelect(observation.id)}
+        >
+          <strong>#{index + 1}</strong> {observation.position.replaceAll("_", " ")}
+        </button>
+      ))}
+    </div>
   );
-}
 
-export function ApproximateRoomLayout({ observations }: ApproximateRoomLayoutProps) {
-  const supportsWebGL = typeof WebGLRenderingContext !== "undefined";
   return (
-    <section aria-labelledby="approximate-layout-heading">
-      <h2 id="approximate-layout-heading">Approximate room layout</h2>
-      <p>This generic layout shows coarse marker positions. It is not measured geometry.</p>
-      {supportsWebGL ? (
-        <div className="room-layout-canvas" role="img" aria-label={`Approximate room layout with ${observations.length} numbered observations`}>
-          <Canvas camera={{ position: [6, 6, 7], fov: 45 }}>
-            <LayoutScene observations={observations} />
-          </Canvas>
+    <section className="approximate-layout" aria-labelledby="approximate-layout-heading">
+      <div className="section-heading">
+        <div>
+          <p className="eyebrow">{t("scan.layoutEyebrow")}</p>
+          <h2 id="approximate-layout-heading">{t("scan.layoutTitle")}</h2>
         </div>
-      ) : (
-        <div className="layout-text-fallback" role="img" aria-label={`Approximate room layout with ${observations.length} numbered observations`}>
-          {observations.map((observation, index) => (
-            <span key={observation.id}>#{index + 1} {observation.position.replaceAll("_", " ")}</span>
-          ))}
-        </div>
-      )}
+      </div>
+      <p>{t("scan.layoutCaption")}</p>
+      {webgl ? (
+        <SceneErrorBoundary fallback={textFallback}>
+          <div className="room-layout-canvas" role="img" aria-label={t("scan.layoutAria", { count: observations.length })}>
+            <Suspense fallback={<p className="layout-loading" role="status">{t("scan.layoutLoading")}</p>}>
+              <RoomLayoutScene
+                observations={observations}
+                selectedId={selectedId}
+                onSelect={onSelect}
+                reducedMotion={reducedMotion}
+                compact={compact}
+              />
+            </Suspense>
+          </div>
+        </SceneErrorBoundary>
+      ) : textFallback}
     </section>
   );
 }

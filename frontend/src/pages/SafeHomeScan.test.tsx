@@ -1,4 +1,4 @@
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -74,14 +74,19 @@ describe("SafeHome Scan", () => {
     expect(screen.getByText("Open observations index: 12 / 100")).toBeVisible();
     expect(screen.getByText("Illustrative only. Not a fall-risk probability or a safety certification.")).toBeVisible();
 
-    const photo = screen.getByRole("img", { name: "2 numbered observations over the room photo" });
-    expect(within(photo).getByText("1")).toBeInTheDocument();
-    expect(within(photo).getByText("2")).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "#1 loose rug" })).toBeVisible();
-    expect(screen.getByRole("heading", { name: "#2 cable" })).toBeVisible();
+    const firstMarker = screen.getByRole("button", { name: "Select observation 1: loose rug" });
+    const secondMarker = screen.getByRole("button", { name: "Select observation 2: cable" });
+    expect(firstMarker).toHaveAttribute("aria-pressed", "true");
+    expect(secondMarker).toHaveAttribute("aria-pressed", "false");
+    expect(screen.getByText("loose rug")).toBeVisible();
+    expect(screen.getByText("cable")).toBeVisible();
     expect(screen.getByRole("heading", { name: "Approximate room layout" })).toBeVisible();
     expect(screen.getByRole("img", { name: "Approximate room layout with 2 numbered observations" })).toBeVisible();
     expect(screen.queryByText(/reconstruction|digital twin/i)).not.toBeInTheDocument();
+
+    await userEvent.setup().click(secondMarker);
+    expect(secondMarker).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByText("cable").closest("li")).toHaveAttribute("aria-current", "true");
   });
 
   it("shows progress in words and keeps the index secondary", async () => {
@@ -91,7 +96,7 @@ describe("SafeHome Scan", () => {
 
     await user.click(screen.getByRole("button", { name: "Analyze Cluttered" }));
 
-    expect(await screen.findByText("2 open observations → 5 open observations")).toBeVisible();
+    expect(await screen.findByText("Before: 2 open observations · Now: 5 open observations")).toBeVisible();
     expect(screen.getByText("Open observations index: 51 / 100")).toBeVisible();
     expect(screen.getByText("The observation is still present. The Action remains resolved but unverified.")).toBeVisible();
   });
@@ -110,7 +115,8 @@ describe("SafeHome Scan", () => {
     expect(actionCalls).toHaveLength(callsBefore + 1);
     expect((actionCalls[0][1] as RequestInit).headers).toMatchObject({ "Idempotency-Key": expect.any(String) });
 
-    await user.click(screen.getAllByRole("button", { name: "Dismiss suggestion" })[0]);
+    await user.click(screen.getByRole("button", { name: "Select observation 2: cable" }));
+    await user.click(screen.getByRole("button", { name: "Dismiss suggestion" }));
     expect(await screen.findByText("Suggestion dismissed.")).toBeVisible();
     expect(fetchMock.mock.calls.filter(([url]) => String(url) === "/api/actions")).toHaveLength(callsBefore + 1);
   });

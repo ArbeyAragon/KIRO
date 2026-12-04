@@ -18,6 +18,7 @@ class HealthResponse(BaseModel):
     last_source: AISource
 
 
+@router.head("/health", include_in_schema=False)
 @router.get("/health", response_model=HealthResponse)
 def health(request: Request) -> HealthResponse:
     """Return service and AI mode health."""

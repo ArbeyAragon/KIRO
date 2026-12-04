@@ -84,3 +84,13 @@ def test_repeated_cold_start_keeps_first_page_available(
     assert first.get("/").status_code == 200
     assert second.get("/").status_code == 200
     assert second.get("/api/alerts").status_code == 200
+
+
+def test_root_head_probe_returns_200_without_body(
+    frontend_dist: Path, tmp_path: Path
+) -> None:
+    response = client_for(tmp_path, frontend_dist).head("/")
+
+    assert response.status_code == 200
+    assert response.content == b""
+    assert response.headers["content-type"].startswith("text/html")

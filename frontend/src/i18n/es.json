@@ -1,36 +1,72 @@
 {
   "app": {
     "name": "Guardian Circle",
-    "tagline": "Vida independiente, nunca en soledad."
+    "tagline": "Vida independiente, nunca en soledad.",
+    "skipToContent": "Ir al contenido principal",
+    "primaryNavigation": "Navegación principal"
   },
   "nav": {
     "home": "Inicio",
+    "homeLong": "Inicio senior",
     "scam": "Escudo contra estafas",
+    "scamsShort": "Estafas",
     "scan": "Revisión del hogar",
-    "dashboard": "Panel de cuidado"
+    "homeScanShort": "Hogar",
+    "dashboard": "Panel de cuidado",
+    "familyShort": "Familia"
   },
   "home": {
     "title": "Buenos días, {{name}}",
     "loading": "Preparando tu inicio…",
     "welcome": "Te damos la bienvenida",
-    "intro": "¿Qué te gustaría hacer?"
+    "intro": "Elige lo que necesitas. Tu círculo de cuidado está cerca.",
+    "quickActions": "Acciones rápidas",
+    "sos": {
+      "eyebrow": "¿Necesitas ayuda ahora?",
+      "title": "Pide ayuda a tu círculo",
+      "description": "Envía una alerta al panel familiar. En una emergencia, llama al 000."
+    },
+    "tiles": {
+      "scam": { "title": "Revisar un mensaje", "description": "Busca señales de una posible estafa." },
+      "scan": { "title": "Revisar una habitación", "description": "Haz visibles posibles riesgos del hogar." },
+      "family": { "title": "Abrir el panel familiar", "description": "Consulta acciones, alertas y progreso." }
+    },
+    "circle": {
+      "eyebrow": "Resumen",
+      "title": "Tu círculo hoy",
+      "viewAll": "Ver panel familiar",
+      "openActions_one": "acción abierta",
+      "openActions_other": "acciones abiertas",
+      "latestAlert": "Última alerta",
+      "noAlerts": "Sin alertas",
+      "allQuiet": "No hay novedades que necesiten atención.",
+      "noScan": "Sin revisión del hogar",
+      "indexValue": "Índice {{value}} / 100",
+      "indexNote": "Índice ilustrativo de observaciones; un valor menor es mejor.",
+      "partial": "Parte del resumen no está disponible. Las acciones de arriba siguen funcionando."
+    }
   },
   "status": {
-    "demo": "Demostración",
+    "demo": "Demo",
     "mock": "IA simulada",
+    "mockCompact": "Simulada",
     "real": "IA en vivo",
+    "realCompact": "En vivo",
     "checking": "Revisando la IA…",
     "offline": "Servidor no disponible"
   },
   "theme": {
     "highContrast": "Alto contraste",
-    "standard": "Contraste estándar"
+    "standard": "Contraste estándar",
+    "highContrastShort": "Contraste",
+    "standardShort": "Estándar"
   },
   "ethics": {
     "informational": "Guardian Circle brinda apoyo informativo. No sustituye a los servicios médicos ni de emergencia."
   },
   "sos": {
-    "button": "SOS – Pedir ayuda",
+    "button": "SOS",
+    "homeButton": "SOS – Pedir ayuda",
     "confirmTitle": "¿Enviar un SOS a tu círculo de cuidado?",
     "careCircleExplanation": "Tu círculo de cuidado es este panel compartido de Guardian Circle. Esto no contacta a los servicios de emergencia.",
     "cancel": "Cancelar",
@@ -45,8 +81,15 @@
     "done": "Listo"
   },
   "scam": {
+    "eyebrow": "Pausa antes de actuar",
     "title": "Escudo contra estafas",
     "intro": "Pega un mensaje sospechoso. Guardian Circle revisa señales comunes y explica qué hacer.",
+    "examples": {
+      "title": "Prueba un ejemplo",
+      "bank": { "label": "Solicitud bancaria urgente", "text": "URGENTE: Tu cuenta bancaria será bloqueada hoy. Responde ahora con tu código de un solo uso." },
+      "prize": { "label": "Premio con tarjeta", "text": "Ganaste un premio. Compra una tarjeta de regalo y envía el código para reclamarlo." },
+      "legit": { "label": "Cena familiar", "text": "La cena es a las 6 esta noche. Nos vemos en casa." }
+    },
     "label": "Mensaje para revisar",
     "characters": "{{count}} de 5.000 caracteres",
     "required": "Escribe un mensaje para revisarlo.",
@@ -54,12 +97,14 @@
     "check": "Revisar este mensaje",
     "checking": "Revisando…",
     "checkFailed": "No pudimos revisar este mensaje. Inténtalo de nuevo.",
+    "resultLabel": "Resultado",
     "risk": {
       "low": "Sin señales de alerta claras",
       "medium": "Algunas señales de alerta",
       "high": "Riesgo alto"
     },
-    "ruleEvidence": "Las comprobaciones deterministas encontraron {{count}} señal(es).",
+    "ruleEvidence_one": "Las comprobaciones deterministas encontraron {{count}} señal de alerta.",
+    "ruleEvidence_other": "Las comprobaciones deterministas encontraron {{count}} señales de alerta.",
     "warningSigns": "Señales de alerta",
     "nextStep": "Siguiente paso recomendado",
     "askFamily": "Pedir ayuda a mi familia",
@@ -69,26 +114,37 @@
     "actionTitle": "Ayúdame a revisar un mensaje sospechoso"
   },
   "scan": {
+    "eyebrow": "Haz visible lo invisible",
     "title": "Revisión del hogar",
-    "intro": "Haz visibles posibles riesgos del hogar y decide cuáles necesitan acción.",
+    "intro": "Revisa posibles riesgos y decide cuáles necesitan una acción.",
+    "chooseRoomPhoto": "Elige una foto de la habitación",
+    "chooseRoomPhotoDescription": "Usa una sala ilustrada o sube tu propia foto.",
     "room": "Habitación",
-    "samples": "Prueba una habitación de demostración",
+    "samples": "Habitaciones demo",
     "useSample": "Analizar {{name}}",
     "upload": "Sube una foto (JPEG o PNG, hasta 5 MB)",
+    "uploadTitle": "Sube una foto de la habitación",
+    "uploadHint": "Arrastra aquí un JPEG o PNG, o elige un archivo.",
+    "chooseFile": "Elegir foto de la habitación",
     "analyze": "Analizar esta foto",
     "analyzing": "Analizando…",
+    "loadingRoom": "Cargando la última revisión de esta habitación…",
     "loadFailed": "No pudimos cargar los datos. Inténtalo de nuevo.",
     "chooseImage": "Elige primero una muestra o foto.",
     "invalidFile": "Elige una imagen JPEG o PNG.",
     "fileTooLarge": "La imagen debe medir 5 MB o menos.",
     "analysisFailed": "No se completó el análisis. Inténtalo de nuevo.",
+    "resultEyebrow": "Requiere revisión humana",
     "result": "Observaciones de la habitación",
-    "openCount": "{{count}} observación abierta",
-    "openCount_other": "{{count}} observaciones abiertas",
-    "progress": "{{before}} observaciones abiertas → {{after}} observaciones abiertas",
+    "openObservation_one": "{{count}} observación abierta",
+    "openObservation_other": "{{count}} observaciones abiertas",
+    "progressSummary": "Antes: {{before}} · Ahora: {{now}}",
     "lowerBetter": "Un valor menor es mejor. 0 significa que no hay observaciones abiertas.",
     "index": "Índice de observaciones abiertas: {{value}} / 100",
     "indexDisclaimer": "Solo ilustrativo. No es una probabilidad de caída ni una certificación de seguridad.",
+    "photoAlt": "Habitación ilustrada enviada para revisión",
+    "photoCaption": "Selecciona un marcador numerado para ver la observación correspondiente.",
+    "selectObservation": "Seleccionar observación {{number}}: {{type}}",
     "observations": "Detalles de observaciones",
     "severity": "Severidad {{value}} de 5",
     "createAction": "Crear acción",
@@ -96,6 +152,12 @@
     "dismissed": "Sugerencia descartada.",
     "actionCreated": "Se agregó al panel de acciones.",
     "actionFailed": "La acción no se creó. Inténtalo de nuevo.",
+    "actionTitle": "Revisar observación del hogar: {{type}}",
+    "layoutEyebrow": "Solo para orientación",
+    "layoutTitle": "Distribución aproximada",
+    "layoutCaption": "Una sala genérica para orientar marcadores. Aproximada, no medida.",
+    "layoutAria": "Distribución aproximada con {{count}} observaciones numeradas",
+    "layoutLoading": "Cargando distribución aproximada…",
     "verificationResults": "Verificación con un nuevo escaneo",
     "verification": {
       "verified": "Una acción resuelta ahora está verificada: el nuevo escaneo ya no muestra la observación.",
@@ -104,11 +166,17 @@
     }
   },
   "dashboard": {
+    "eyebrow": "Círculo de cuidado",
     "title": "Panel de cuidado",
     "intro": "Convierte observaciones en trabajo asignado y resultados verificados.",
     "refresh": "Actualizar",
+    "summaryLabel": "Resumen de cuidado",
+    "awaitingVerification": "Pendientes de verificación",
+    "alertsThisWeek": "Alertas esta semana",
+    "boardEyebrow": "Trabajo con seguimiento",
     "actionBoard": "Panel de acciones",
     "column": { "pending": "Pendientes", "resolved": "Resueltas", "verified": "Verificadas" },
+    "kind": { "hazard": "Seguridad del hogar", "scam": "Revisión de estafa" },
     "status": {
       "detected": "Detectada",
       "confirmed": "Confirmada",
@@ -132,11 +200,15 @@
     "viewHistory": "Ver historial",
     "rescanRequired": "Se necesita volver a escanear la misma habitación para verificar esta observación.",
     "emptyColumn": "No hay acciones en esta columna.",
+    "alertsEyebrow": "Actividad reciente",
     "alerts": "Alertas",
     "emptyAlerts": "No hay alertas recientes.",
+    "alertType": { "unsafe_home": "Seguridad del hogar", "sos": "SOS", "scam_high": "Riesgo de estafa", "low_mood": "Ánimo bajo" },
     "historyTitle": "Historial: {{title}}",
     "confirmTransition": "Confirmar estado: {{status}}",
     "note": "Nota",
+    "verificationNote": "¿Cómo verificaste al remitente?",
+    "verificationHelp": "Indica el sitio oficial, la aplicación, el número de la tarjeta, el extracto o la sucursal usados.",
     "cancel": "Cancelar",
     "confirm": "Confirmar cambio",
     "close": "Cerrar",
