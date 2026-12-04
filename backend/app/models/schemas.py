@@ -337,3 +337,25 @@ class Scan(BaseModel):
     open_observations_index: int = Field(ge=0, le=100)
     source: ResultSource
     created_at: datetime
+
+
+class ObservationDraft(BaseModel):
+    """Strict model/mock Observation before persistence assigns identifiers."""
+
+    type: ObservationType
+    severity: int = Field(ge=1, le=5)
+    position: RoomZone
+    bbox: BoundingBox
+    fix: str = Field(min_length=1, max_length=500)
+
+
+class ScanModelOutput(BaseModel):
+    """Only output shape accepted from a room analyzer."""
+
+    observations: list[ObservationDraft] = Field(max_length=20)
+
+
+class ScanDetail(Scan):
+    """A persisted scan and all validated Observations."""
+
+    observations: list[Observation]

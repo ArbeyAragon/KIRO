@@ -73,7 +73,7 @@ Scope: 36-hour hackathon MVP. MOCK_MODE is the default locally; real Bedrock Nov
   - **Tests added:** pinned sample Observations/index. Hypothesis: index always 0-100, resolving/dismissing an Observation never increases it, adding/increasing open severity never lowers it; validated bboxes always stay in 0-1000 and satisfy x1<x2/y1<y2, invalid boxes fail.
   - _Requirements: 3.3, 3.4, 3.7-3.10_
 
-- [ ] 9. SafeHome Scan API and persistence
+- [x] 9. SafeHome Scan API and persistence
   - Implement Room creation/list and `POST /api/rooms/{room_id}/scans` for multipart JPEG/PNG or sample ID; validate 5 MB, MIME and magic bytes before AI.
   - Persist image with UUID name, Scan, Observations, index and Source. Analysis has no Action side effect.
   - Add Scan detail/list endpoints and deterministic upload hashing for demo results.

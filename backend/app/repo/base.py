@@ -17,6 +17,10 @@ from app.models import (
     NewAlert,
     NewMood,
     NewScamCheck,
+    Observation,
+    Room,
+    Scan,
+    ScanDetail,
     ScamCheck,
     Senior,
 )
@@ -46,6 +50,22 @@ class Repository(Protocol):
     def add_mood(self, mood: NewMood) -> Mood: ...
 
     def list_moods(self, limit: int = 14) -> list[Mood]: ...
+
+    def add_room(self, room: Room) -> Room: ...
+
+    def get_room(self, room_id: UUID) -> Room | None: ...
+
+    def list_rooms(self) -> list[Room]: ...
+
+    def add_scan(
+        self, scan: Scan, observations: list[Observation]
+    ) -> ScanDetail: ...
+
+    def get_scan(self, scan_id: UUID) -> ScanDetail | None: ...
+
+    def list_room_scans(self, room_id: UUID) -> list[Scan]: ...
+
+    def get_observation(self, observation_id: UUID) -> Observation | None: ...
 
     def get_scam_check(self, check_id: UUID) -> ScamCheck | None: ...
 

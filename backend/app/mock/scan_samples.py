@@ -67,3 +67,58 @@ def sample_observations(
             )
         )
     return observations
+
+
+_UPLOAD_MEDIUM = (
+    SampleObservation(
+        ObservationType.CABLE,
+        2,
+        RoomZone.FLOOR_RIGHT,
+        (540, 650, 930, 770),
+        "Move the cable away from the walking path.",
+        "Aleja el cable del camino para caminar.",
+    ),
+    SampleObservation(
+        ObservationType.CLUTTER,
+        3,
+        RoomZone.FLOOR_LEFT,
+        (40, 570, 280, 930),
+        "Clear the items from the walking path.",
+        "Retira los objetos del camino para caminar.",
+    ),
+)
+
+
+def uploaded_observations(
+    image_bytes: bytes,
+    scan_id: UUID,
+    language: Language = Language.EN,
+) -> list[Observation]:
+    """Choose one of three deterministic canned sets by image hash."""
+
+    import hashlib
+
+    variant = int(hashlib.sha256(image_bytes).hexdigest(), 16) % 3
+    if variant == 0:
+        return sample_observations("room_safe", scan_id, language)
+    if variant == 1:
+        return sample_observations("room_cluttered", scan_id, language)
+
+    observations: list[Observation] = []
+    for index, seed in enumerate(_UPLOAD_MEDIUM, start=1):
+        bbox = BoundingBox(
+            x1=seed.bbox[0], y1=seed.bbox[1], x2=seed.bbox[2], y2=seed.bbox[3]
+        )
+        observations.append(
+            Observation(
+                id=uuid5(_SAMPLE_NAMESPACE, f"{scan_id}:upload-medium:{index}"),
+                scan_id=scan_id,
+                type=seed.type,
+                severity=seed.severity,
+                position=seed.position,
+                bbox=bbox,
+                fix=seed.fix_es if language is Language.ES else seed.fix_en,
+                fingerprint=observation_fingerprint(seed.type, seed.position, bbox),
+            )
+        )
+    return observations

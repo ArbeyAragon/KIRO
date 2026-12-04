@@ -22,6 +22,10 @@ from app.models import (
     NewAlert,
     NewMood,
     NewScamCheck,
+    Observation,
+    Room,
+    Scan,
+    ScanDetail,
     ScamCheck,
     Senior,
 )
@@ -33,6 +37,8 @@ from app.repo.seed import (
     demo_actions,
     demo_alerts,
     demo_moods,
+    demo_room,
+    demo_scans,
 )
 
 
@@ -361,6 +367,131 @@ class SQLiteRepository:
             ).fetchall()
         return [self._mood_from_row(row) for row in rows]
 
+    def add_room(self, room: Room) -> Room:
+        with self._connection() as connection:
+            connection.execute(
+                """
+                INSERT INTO rooms (id, senior_id, name, created_at, is_seed)
+                VALUES (?, ?, ?, ?, ?)
+                """,
+                (
+                    str(room.id),
+                    room.senior_id,
+                    room.name,
+                    room.created_at.isoformat(),
+                    int(room.is_seed),
+                ),
+            )
+        return room
+
+    def get_room(self, room_id: UUID) -> Room | None:
+        with self._connection() as connection:
+            row = connection.execute(
+                """
+                SELECT id, senior_id, name, created_at, is_seed
+                FROM rooms WHERE id = ?
+                """,
+                (str(room_id),),
+            ).fetchone()
+        return self._room_from_row(row) if row else None
+
+    def list_rooms(self) -> list[Room]:
+        with self._connection() as connection:
+            rows = connection.execute(
+                """
+                SELECT id, senior_id, name, created_at, is_seed
+                FROM rooms ORDER BY created_at ASC, id ASC
+                """
+            ).fetchall()
+        return [self._room_from_row(row) for row in rows]
+
+    def add_scan(self, scan: Scan, observations: list[Observation]) -> ScanDetail:
+        with self._connection(immediate=True) as connection:
+            connection.execute(
+                """
+                INSERT INTO scans
+                    (id, room_id, previous_scan_id, image_path,
+                     open_observations_index, source_json, created_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    str(scan.id),
+                    str(scan.room_id),
+                    str(scan.previous_scan_id) if scan.previous_scan_id else None,
+                    scan.image_path,
+                    scan.open_observations_index,
+                    scan.source.model_dump_json(),
+                    scan.created_at.isoformat(),
+                ),
+            )
+            for observation in observations:
+                connection.execute(
+                    """
+                    INSERT INTO observations
+                        (id, scan_id, type, severity, position, x1, y1, x2, y2,
+                         fix, fingerprint)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    """,
+                    (
+                        str(observation.id),
+                        str(observation.scan_id),
+                        observation.type.value,
+                        observation.severity,
+                        observation.position.value,
+                        observation.bbox.x1,
+                        observation.bbox.y1,
+                        observation.bbox.x2,
+                        observation.bbox.y2,
+                        observation.fix,
+                        observation.fingerprint,
+                    ),
+                )
+        return ScanDetail(**scan.model_dump(), observations=observations)
+
+    def get_scan(self, scan_id: UUID) -> ScanDetail | None:
+        with self._connection() as connection:
+            row = self._select_scan(connection, scan_id)
+            if row is None:
+                return None
+            observation_rows = connection.execute(
+                """
+                SELECT id, scan_id, type, severity, position, x1, y1, x2, y2,
+                       fix, fingerprint
+                FROM observations WHERE scan_id = ? ORDER BY rowid ASC
+                """,
+                (str(scan_id),),
+            ).fetchall()
+        scan = self._scan_from_row(row)
+        return ScanDetail(
+            **scan.model_dump(),
+            observations=[self._observation_from_row(item) for item in observation_rows],
+        )
+
+    def list_room_scans(self, room_id: UUID) -> list[Scan]:
+        with self._connection() as connection:
+            rows = connection.execute(
+                """
+                SELECT id, room_id, previous_scan_id, image_path,
+                       open_observations_index, source_json, created_at
+                FROM scans WHERE room_id = ?
+                ORDER BY created_at DESC, id DESC
+                """,
+                (str(room_id),),
+            ).fetchall()
+        return [self._scan_from_row(row) for row in rows]
+
+    def get_observation(self, observation_id: UUID) -> Observation | None:
+        with self._connection() as connection:
+            row = connection.execute(
+                """
+                SELECT id, scan_id, type, severity, position, x1, y1, x2, y2,
+                       fix, fingerprint
+                FROM observations WHERE id = ?
+                """,
+                (str(observation_id),),
+            ).fetchone()
+        return self._observation_from_row(row) if row else None
+
     def add_scam_check(self, check: NewScamCheck) -> ScamCheck:
         persisted = ScamCheck(id=uuid4(), **check.model_dump())
         with self._connection() as connection:
@@ -671,6 +802,63 @@ class SQLiteRepository:
                     ),
                 )
 
+        room = demo_room()
+        connection.execute(
+            """
+            INSERT OR IGNORE INTO rooms
+                (id, senior_id, name, created_at, is_seed)
+            VALUES (?, ?, ?, ?, ?)
+            """,
+            (
+                str(room.id),
+                room.senior_id,
+                room.name,
+                room.created_at.isoformat(),
+                int(room.is_seed),
+            ),
+        )
+        for seeded_scan in demo_scans():
+            scan = seeded_scan.scan
+            connection.execute(
+                """
+                INSERT OR IGNORE INTO scans
+                    (id, room_id, previous_scan_id, image_path,
+                     open_observations_index, source_json, created_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    str(scan.id),
+                    str(scan.room_id),
+                    str(scan.previous_scan_id) if scan.previous_scan_id else None,
+                    scan.image_path,
+                    scan.open_observations_index,
+                    scan.source.model_dump_json(),
+                    scan.created_at.isoformat(),
+                ),
+            )
+            for observation in seeded_scan.observations:
+                connection.execute(
+                    """
+                    INSERT OR IGNORE INTO observations
+                        (id, scan_id, type, severity, position, x1, y1, x2,
+                         y2, fix, fingerprint)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    """,
+                    (
+                        str(observation.id),
+                        str(observation.scan_id),
+                        observation.type.value,
+                        observation.severity,
+                        observation.position.value,
+                        observation.bbox.x1,
+                        observation.bbox.y1,
+                        observation.bbox.x2,
+                        observation.bbox.y2,
+                        observation.fix,
+                        observation.fingerprint,
+                    ),
+                )
+
         for seeded in demo_actions():
             cursor = self._insert_action(
                 connection, seeded.action, ignore_existing=True
@@ -817,6 +1005,59 @@ class SQLiteRepository:
             value=row["value"],
             created_at=datetime.fromisoformat(row["created_at"]),
             is_seed=bool(row["is_seed"]),
+        )
+
+    @staticmethod
+    def _select_scan(
+        connection: sqlite3.Connection, scan_id: UUID
+    ) -> sqlite3.Row | None:
+        return connection.execute(
+            """
+            SELECT id, room_id, previous_scan_id, image_path,
+                   open_observations_index, source_json, created_at
+            FROM scans WHERE id = ?
+            """,
+            (str(scan_id),),
+        ).fetchone()
+
+    @staticmethod
+    def _room_from_row(row: sqlite3.Row) -> Room:
+        return Room(
+            id=row["id"],
+            senior_id=row["senior_id"],
+            name=row["name"],
+            created_at=datetime.fromisoformat(row["created_at"]),
+            is_seed=bool(row["is_seed"]),
+        )
+
+    @staticmethod
+    def _scan_from_row(row: sqlite3.Row) -> Scan:
+        return Scan(
+            id=row["id"],
+            room_id=row["room_id"],
+            previous_scan_id=row["previous_scan_id"],
+            image_path=row["image_path"],
+            open_observations_index=row["open_observations_index"],
+            source=json.loads(row["source_json"]),
+            created_at=datetime.fromisoformat(row["created_at"]),
+        )
+
+    @staticmethod
+    def _observation_from_row(row: sqlite3.Row) -> Observation:
+        return Observation(
+            id=row["id"],
+            scan_id=row["scan_id"],
+            type=row["type"],
+            severity=row["severity"],
+            position=row["position"],
+            bbox={
+                "x1": row["x1"],
+                "y1": row["y1"],
+                "x2": row["x2"],
+                "y2": row["y2"],
+            },
+            fix=row["fix"],
+            fingerprint=row["fingerprint"],
         )
 
     @staticmethod

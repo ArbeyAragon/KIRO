@@ -12,6 +12,7 @@ from app.api.actions import router as actions_router
 from app.api.care import router as care_router
 from app.api.health import router as health_router
 from app.api.scam import router as scam_router
+from app.api.scans import router as scans_router
 from app.api.sos import router as sos_router
 from app.config import Settings, get_settings
 from app.errors import register_error_handlers
@@ -82,6 +83,7 @@ def create_app(
     app.include_router(sos_router)
     app.include_router(actions_router)
     app.include_router(scam_router)
+    app.include_router(scans_router)
 
     if frontend_dist is not None and frontend_dist.is_dir():
         _mount_frontend(app, frontend_dist)

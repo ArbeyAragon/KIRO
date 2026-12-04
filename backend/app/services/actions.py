@@ -222,6 +222,18 @@ class ActionService:
             kind = DEMO_ACTION_SOURCE_KINDS.get(normalized_id)
             if kind is not None:
                 return kind
+        if source_type is ActionSourceType.OBSERVATION:
+            try:
+                observation_id = UUID(normalized_id)
+            except ValueError:
+                observation_id = None
+            observation = (
+                self._repository.get_observation(observation_id)
+                if observation_id is not None
+                else None
+            )
+            if observation is not None:
+                return ActionKind.HAZARD
         if source_type is ActionSourceType.SCAM_CHECK:
             try:
                 check_id = UUID(normalized_id)

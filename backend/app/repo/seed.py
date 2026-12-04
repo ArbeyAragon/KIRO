@@ -1,5 +1,6 @@
 """Deterministic data shown when judges first open the demo."""
 
+import hashlib
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from uuid import UUID
@@ -13,9 +14,17 @@ from app.models import (
     ActorType,
     AlertStatus,
     AlertType,
+    BoundingBox,
     NewActionHistory,
     NewAlert,
     NewMood,
+    Observation,
+    ObservationType,
+    ResultSource,
+    Room,
+    RoomZone,
+    Scan,
+    SourceKind,
 )
 
 DEMO_SENIOR_ID = "demo-senior"
@@ -25,6 +34,9 @@ DEMO_CREATED_AT = datetime(2026, 12, 3, 8, 0, tzinfo=timezone.utc)
 DEMO_PENDING_ACTION_ID = UUID("00000000-0000-4000-8000-000000000001")
 DEMO_RESOLVED_ACTION_ID = UUID("00000000-0000-4000-8000-000000000002")
 DEMO_VERIFIED_ACTION_ID = UUID("00000000-0000-4000-8000-000000000003")
+DEMO_ROOM_ID = UUID("00000000-0000-4000-8000-000000000101")
+DEMO_CLUTTERED_SCAN_ID = UUID("00000000-0000-4000-8000-000000000201")
+DEMO_SAFE_SCAN_ID = UUID("00000000-0000-4000-8000-000000000202")
 
 # Closed registry used until real Scam checks and Observations exist in Tasks 6/8.
 # Public Action creation may reference these deterministic suggestions only.
@@ -43,6 +55,100 @@ class DemoActionSeed:
 
     action: Action
     history: tuple[NewActionHistory, ...]
+
+
+@dataclass(frozen=True)
+class DemoScanSeed:
+    """One fixed demo Scan and its pinned Observations."""
+
+    scan: Scan
+    observations: tuple[Observation, ...]
+
+
+def _fingerprint(
+    observation_type: ObservationType,
+    position: RoomZone,
+    bbox: BoundingBox,
+) -> str:
+    value = (
+        f"{observation_type.value}|{position.value}|"
+        f"{bbox.x1}|{bbox.y1}|{bbox.x2}|{bbox.y2}"
+    )
+    return hashlib.sha256(value.encode("utf-8")).hexdigest()
+
+
+def demo_room() -> Room:
+    return Room(
+        id=DEMO_ROOM_ID,
+        senior_id=DEMO_SENIOR_ID,
+        name="Living room",
+        created_at=DEMO_CREATED_AT - timedelta(days=8),
+        is_seed=True,
+    )
+
+
+def demo_scans() -> list[DemoScanSeed]:
+    source = ResultSource(kind=SourceKind.MOCK, label="Demo result")
+    definitions = [
+        (ObservationType.LOOSE_RUG, 4, RoomZone.FLOOR_CENTER, (170, 620, 610, 900), "Secure or remove the loose rug."),
+        (ObservationType.CLUTTER, 3, RoomZone.FLOOR_LEFT, (20, 560, 250, 920), "Clear a wide walking path."),
+        (ObservationType.CABLE, 3, RoomZone.FLOOR_BACK, (520, 680, 940, 790), "Move or cover the cable."),
+        (ObservationType.POOR_LIGHTING, 2, RoomZone.WALL_RIGHT, (720, 40, 980, 390), "Add a brighter, easy-to-reach light."),
+        (ObservationType.UNSTABLE_FURNITURE, 3, RoomZone.WALL_LEFT, (40, 180, 330, 680), "Check and stabilize the furniture."),
+    ]
+    cluttered: list[Observation] = []
+    for index, (kind, severity, position, coords, fix) in enumerate(definitions, start=1):
+        bbox = BoundingBox(x1=coords[0], y1=coords[1], x2=coords[2], y2=coords[3])
+        cluttered.append(
+            Observation(
+                id=UUID(f"00000000-0000-4000-8000-{300 + index:012d}"),
+                scan_id=DEMO_CLUTTERED_SCAN_ID,
+                type=kind,
+                severity=severity,
+                position=position,
+                bbox=bbox,
+                fix=fix,
+                fingerprint=_fingerprint(kind, position, bbox),
+            )
+        )
+    safe_box = BoundingBox(x1=700, y1=50, x2=980, y2=370)
+    safe = Observation(
+        id=UUID("00000000-0000-4000-8000-000000000401"),
+        scan_id=DEMO_SAFE_SCAN_ID,
+        type=ObservationType.POOR_LIGHTING,
+        severity=1,
+        position=RoomZone.WALL_BACK,
+        bbox=safe_box,
+        fix="Consider adding a little more light.",
+        fingerprint=_fingerprint(
+            ObservationType.POOR_LIGHTING, RoomZone.WALL_BACK, safe_box
+        ),
+    )
+    return [
+        DemoScanSeed(
+            scan=Scan(
+                id=DEMO_CLUTTERED_SCAN_ID,
+                room_id=DEMO_ROOM_ID,
+                image_path="mock://room_cluttered",
+                open_observations_index=51,
+                source=source,
+                created_at=DEMO_CREATED_AT - timedelta(days=7),
+            ),
+            observations=tuple(cluttered),
+        ),
+        DemoScanSeed(
+            scan=Scan(
+                id=DEMO_SAFE_SCAN_ID,
+                room_id=DEMO_ROOM_ID,
+                previous_scan_id=DEMO_CLUTTERED_SCAN_ID,
+                image_path="mock://room_safe",
+                open_observations_index=2,
+                source=source,
+                created_at=DEMO_CREATED_AT - timedelta(days=1),
+            ),
+            observations=(safe,),
+        ),
+    ]
 
 
 def demo_moods() -> list[NewMood]:
