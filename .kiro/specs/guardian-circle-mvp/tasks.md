@@ -145,8 +145,8 @@ Scope: 36-hour hackathon MVP. MOCK_MODE is the default locally; real Bedrock Nov
 
 ## P0 documentation and presentation
 
-- [ ] 16. Documentation, license, Kiro evidence and custom agent
-  - Write final `README.md`, `docs/api.md`, `docs/evaluation.md` (or clearly mark real evaluation pending), `docs/kiro-usage.md`, MIT `LICENSE` and `.kiro/agents/care-reviewer.json`.
+- [x] 16. Documentation, license, Kiro evidence and custom agent
+  - Write final `README.md`, `docs/api.md`, `docs/evaluation.md` (or clearly mark real evaluation pending), `docs/kiro-usage.md`, MIT `LICENSE` and `.kiro/agents/care-reviewer.md` (the supported Kiro Markdown custom-agent format).
   - README covers MOCK_MODE, honest Source states, sample-photo replacement, approximate-layout/index limitations, browser speech privacy and local run in under 5 minutes.
   - `docs/kiro-usage.md` records concrete evidence: steering/spec paths; the closed-loop, bbox, Source, prompt-injection and evaluation changes from the external acid-test review; which hooks ran and which failures they caught; Nova model facts verified through the AWS Documentation MCP; property tests; and at least one named bug found and fixed with Kiro (for example the Starlette 404 handler or Vitest DOM cleanup/build artifact issue).
   - Confirm `.kiro/` is tracked. Run full suites, production build, dependency audit and fresh-clone MOCK_MODE smoke test.
