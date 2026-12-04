@@ -24,3 +24,22 @@ MOCK_MODE is the local default. No AWS credentials are required.
 cd backend && uv run pytest
 cd ../frontend && npm test
 ```
+
+## Free Render deployment
+
+The root `Dockerfile` builds the React frontend and serves it from FastAPI in one container. The included `render.yaml` defines one free Docker web service with `/health` as its health check and `MOCK_MODE=true`.
+
+1. In Render, create a Blueprint from this repository.
+2. Confirm the `guardian-circle` service uses the Free plan.
+3. Deploy without adding a disk or paid service.
+
+Render injects `PORT`; the container defaults to port `10000` elsewhere. Demo data uses SQLite under `/tmp`, so free-instance replacement or redeployment can reset user-created data. A cold start recreates deterministic demo data. Mock and fallback analyses are visibly labelled **Demo result**.
+
+Local container check:
+
+```bash
+docker build -t guardian-circle:render .
+docker run --rm -p 10000:10000 -e PORT=10000 -e MOCK_MODE=true guardian-circle:render
+```
+
+Open <http://localhost:10000>. The API health check is <http://localhost:10000/health>.

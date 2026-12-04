@@ -8,6 +8,7 @@ import tokens from "./styles/tokens.css?raw";
 const fetchMock = vi.fn<(input: RequestInfo | URL) => Promise<Response>>();
 
 beforeEach(() => {
+  window.history.replaceState({}, "", "/");
   fetchMock.mockImplementation(async (input) => {
     const url = String(input);
     if (url.endsWith("/health")) {
@@ -58,6 +59,19 @@ describe("Guardian Circle shell", () => {
       await user.click(screen.getByRole("link", { name: route }));
       expect(screen.getByRole("button", { name: "SOS – Ask for help" })).toBeVisible();
     }
+  });
+
+  it.each([
+    ["/scam", "Scam Shield"],
+    ["/scan", "SafeHome Scan"],
+    ["/dashboard", "Care Dashboard"],
+  ])("renders a cold direct entry at %s", (path, heading) => {
+    window.history.replaceState({}, "", path);
+
+    render(<App />);
+
+    expect(screen.getByRole("heading", { name: heading })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "SOS – Ask for help" })).toBeVisible();
   });
 
   it("defines the required Senior-mode size tokens", () => {
