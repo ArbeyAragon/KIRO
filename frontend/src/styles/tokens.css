@@ -12,16 +12,16 @@
   --color-surface: #fffdf9;
   --color-surface-muted: #edf4f1;
   --color-text: #17343a;
-  --color-text-muted: #567077;
+  --color-text-muted: #3f5a61;
   --color-primary: #0f5b63;
   --color-primary-hover: #0b4850;
   --color-primary-text: #ffffff;
-  --color-border: #c9d8d4;
+  --color-border: #b3c7c2;
   --color-focus: #c14d13;
   --color-sos: #b4232c;
   --color-sos-hover: #941b23;
-  --color-low: #2f766d;
-  --color-medium: #a26112;
+  --color-low: #1f5f57;
+  --color-medium: #87500c;
   --color-high: #a51d29;
   --shadow-soft: 0 0.4rem 1.4rem rgb(28 68 71 / 10%);
   --radius-sm: 0.6rem;
@@ -577,6 +577,24 @@ h3 {
   border-radius: var(--radius-sm);
   color: var(--color-text);
   background: var(--color-surface);
+  font-weight: 800;
+}
+
+/* The SOS dialog renders inside the red home SOS panel; keep its own text colors. */
+.home-sos-panel .sos-dialog,
+.home-sos-panel .sos-dialog h2,
+.home-sos-panel .sos-dialog p {
+  color: var(--color-text);
+}
+
+.sos-dialog > button {
+  min-height: var(--touch-target-min);
+  margin-top: var(--space-2);
+  padding: 0.6rem 1.4rem;
+  border: 1px solid var(--color-primary);
+  border-radius: var(--radius-sm);
+  color: var(--color-primary-text);
+  background: var(--color-primary);
   font-weight: 800;
 }
 
