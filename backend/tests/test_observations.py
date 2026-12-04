@@ -35,14 +35,15 @@ def test_sample_observations_are_pinned_and_have_expected_indexes() -> None:
     assert len(cluttered) == 5
     assert open_observations_index(cluttered) == 51
     assert [item.bbox.model_dump() for item in cluttered] == [
-        {"x1": 170, "y1": 620, "x2": 610, "y2": 900},
-        {"x1": 20, "y1": 560, "x2": 250, "y2": 920},
-        {"x1": 520, "y1": 680, "x2": 940, "y2": 790},
-        {"x1": 720, "y1": 40, "x2": 980, "y2": 390},
-        {"x1": 40, "y1": 180, "x2": 330, "y2": 680},
+        {"x1": 170, "y1": 640, "x2": 650, "y2": 965},
+        {"x1": 40, "y1": 615, "x2": 295, "y2": 905},
+        {"x1": 490, "y1": 670, "x2": 945, "y2": 845},
+        {"x1": 750, "y1": 0, "x2": 955, "y2": 410},
+        {"x1": 88, "y1": 90, "x2": 268, "y2": 645},
     ]
     assert len(safe) == 1
     assert open_observations_index(safe) == 2
+    assert safe[0].bbox.model_dump() == {"x1": 830, "y1": 60, "x2": 955, "y2": 370}
 
 
 @given(severities=st.lists(st.integers(min_value=1, max_value=5), max_size=20))

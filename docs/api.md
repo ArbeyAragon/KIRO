@@ -393,7 +393,7 @@ Response:
 
 ### `GET /api/scan/samples/{sample_id}/image`
 
-Returns `image/png` for the illustrated `room_cluttered` or `room_safe` demo. Unknown sample: 404.
+Returns `image/jpeg` for the photorealistic (AI-generated) `room_cluttered` or `room_safe` demo. Unknown sample: 404.
 
 ### `POST /api/rooms/{room_id}/scans`
 
@@ -475,7 +475,7 @@ Unknown Scan: 404.
 
 ### `GET /api/scans/{scan_id}/image`
 
-Returns the persisted `image/jpeg` or `image/png`. Mock scans resolve to bundled illustrated PNGs. Missing Scan or file: 404.
+Returns the persisted `image/jpeg` or `image/png`. Mock scans resolve to the bundled demo JPGs. Missing Scan or file: 404.
 
 ---
 

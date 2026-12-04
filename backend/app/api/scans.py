@@ -76,7 +76,7 @@ def list_samples() -> list[SampleImage]:
 def sample_image(sample_id: str) -> FileResponse:
     if sample_id not in SAMPLES:
         raise HTTPException(status_code=404, detail="Sample image not found.")
-    return FileResponse(_SAMPLE_DIR / f"{sample_id}.png", media_type="image/png")
+    return FileResponse(_SAMPLE_DIR / f"{sample_id}.jpg", media_type="image/jpeg")
 
 
 @router.post("/rooms/{room_id}/scans", response_model=ScanDetail)
@@ -97,7 +97,7 @@ async def create_scan(
     if sample_id is not None:
         if sample_id not in SAMPLES:
             raise HTTPException(status_code=404, detail="Sample image not found.")
-        path = _SAMPLE_DIR / f"{sample_id}.png"
+        path = _SAMPLE_DIR / f"{sample_id}.jpg"
         image_bytes = path.read_bytes()
         image_path = f"mock://{sample_id}"
     else:
@@ -162,7 +162,7 @@ def scan_image(scan_id: UUID, request: Request) -> FileResponse:
         sample_id = scan.image_path.removeprefix("mock://")
         if sample_id not in SAMPLES:
             raise HTTPException(status_code=404, detail="Sample image not found.")
-        return FileResponse(_SAMPLE_DIR / f"{sample_id}.png", media_type="image/png")
+        return FileResponse(_SAMPLE_DIR / f"{sample_id}.jpg", media_type="image/jpeg")
     path = Path(scan.image_path)
     if not path.is_file():
         raise HTTPException(status_code=404, detail="Scan image not found.")

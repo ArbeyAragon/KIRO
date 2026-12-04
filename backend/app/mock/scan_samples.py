@@ -27,14 +27,14 @@ class SampleObservation:
 
 SAMPLES: dict[str, tuple[SampleObservation, ...]] = {
     "room_cluttered": (
-        SampleObservation(ObservationType.LOOSE_RUG, 4, RoomZone.FLOOR_CENTER, (170, 620, 610, 900), "Secure or remove the loose rug.", "Fija o retira la alfombra suelta."),
-        SampleObservation(ObservationType.CLUTTER, 3, RoomZone.FLOOR_LEFT, (20, 560, 250, 920), "Clear a wide walking path.", "Despeja un camino amplio para caminar."),
-        SampleObservation(ObservationType.CABLE, 3, RoomZone.FLOOR_BACK, (520, 680, 940, 790), "Move or cover the cable.", "Mueve o cubre el cable."),
-        SampleObservation(ObservationType.POOR_LIGHTING, 2, RoomZone.WALL_RIGHT, (720, 40, 980, 390), "Add a brighter, easy-to-reach light.", "Agrega una luz más brillante y accesible."),
-        SampleObservation(ObservationType.UNSTABLE_FURNITURE, 3, RoomZone.WALL_LEFT, (40, 180, 330, 680), "Check and stabilize the furniture.", "Revisa y estabiliza el mueble."),
+        SampleObservation(ObservationType.LOOSE_RUG, 4, RoomZone.FLOOR_CENTER, (170, 640, 650, 965), "Secure or remove the loose rug.", "Fija o retira la alfombra suelta."),
+        SampleObservation(ObservationType.CLUTTER, 3, RoomZone.FLOOR_LEFT, (40, 615, 295, 905), "Clear a wide walking path.", "Despeja un camino amplio para caminar."),
+        SampleObservation(ObservationType.CABLE, 3, RoomZone.FLOOR_BACK, (490, 670, 945, 845), "Move or cover the cable.", "Mueve o cubre el cable."),
+        SampleObservation(ObservationType.POOR_LIGHTING, 2, RoomZone.WALL_RIGHT, (750, 0, 955, 410), "Add a brighter, easy-to-reach light.", "Agrega una luz más brillante y accesible."),
+        SampleObservation(ObservationType.UNSTABLE_FURNITURE, 3, RoomZone.WALL_LEFT, (88, 90, 268, 645), "Check and stabilize the furniture.", "Revisa y estabiliza el mueble."),
     ),
     "room_safe": (
-        SampleObservation(ObservationType.POOR_LIGHTING, 1, RoomZone.WALL_BACK, (700, 50, 980, 370), "Consider adding a little more light.", "Considera agregar un poco más de luz."),
+        SampleObservation(ObservationType.POOR_LIGHTING, 1, RoomZone.WALL_BACK, (830, 60, 955, 370), "Consider adding a little more light.", "Considera agregar un poco más de luz."),
     ),
 }
 

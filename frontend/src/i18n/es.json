@@ -118,7 +118,7 @@
     "title": "Revisión del hogar",
     "intro": "Revisa posibles riesgos y decide cuáles necesitan una acción.",
     "chooseRoomPhoto": "Elige una foto de la habitación",
-    "chooseRoomPhotoDescription": "Usa una sala ilustrada o sube tu propia foto.",
+    "chooseRoomPhotoDescription": "Usa una sala de ejemplo o sube tu propia foto.",
     "room": "Habitación",
     "samples": "Habitaciones demo",
     "useSample": "Analizar {{name}}",

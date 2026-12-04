@@ -87,6 +87,23 @@ def test_absent_observation_verifies_resolved_action_with_scan_evidence(tmp_path
     assert detail["history"][-1]["evidence_scan_id"] == after["id"]
 
 
+def test_cluttered_to_safe_verifies_rug_clutter_cable_and_furniture(tmp_path) -> None:
+    client = make_client(tmp_path)
+    room_id = client.get("/api/rooms").json()[0]["id"]
+    before = scan_sample(client, room_id, "room_cluttered")
+    kinds = ["loose_rug", "clutter", "cable", "unstable_furniture"]
+    actions = {}
+    for kind in kinds:
+        obs = next(item for item in before["observations"] if item["type"] == kind)
+        actions[kind] = create_resolved_action(client, obs["id"], f"all-{kind}")
+    lighting = next(item for item in before["observations"] if item["type"] == "poor_lighting")
+    lighting_action = create_resolved_action(client, lighting["id"], "all-lighting")
+    after = scan_sample(client, room_id, "room_safe", before["id"])
+    outcomes = {item["action_id"]: item["outcome"] for item in after["verification_outcomes"]}
+    for kind in kinds:
+        assert outcomes[actions[kind]["id"]] == "verified"
+    assert outcomes[lighting_action["id"]] == "still_present"
+    assert [(o["type"], o["severity"]) for o in after["observations"]] == [("poor_lighting", 1)]
 def test_present_observation_stays_resolved_and_records_one_failed_attempt(tmp_path) -> None:
     client = make_client(tmp_path)
     room_id = client.get("/api/rooms").json()[0]["id"]
@@ -114,7 +131,7 @@ def test_fallback_scan_cannot_verify_action(tmp_path) -> None:
     loose_rug = next(item for item in before["observations"] if item["type"] == "loose_rug")
     action = create_resolved_action(client, loose_rug["id"], "fallback")
 
-    base = (_SAMPLE_DIR / "room_safe.png").read_bytes()
+    base = (_SAMPLE_DIR / "room_safe.jpg").read_bytes()
     nonce = 0
     while int(hashlib.sha256(base + str(nonce).encode()).hexdigest(), 16) % 3 != 0:
         nonce += 1
@@ -122,7 +139,7 @@ def test_fallback_scan_cannot_verify_action(tmp_path) -> None:
     response = client.post(
         f"/api/rooms/{room_id}/scans",
         data={"previous_scan_id": before["id"]},
-        files={"file": ("room.png", safe_variant, "image/png")},
+        files={"file": ("room.jpg", safe_variant, "image/jpeg")},
     )
 
     assert response.status_code == 200

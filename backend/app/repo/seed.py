@@ -90,11 +90,11 @@ def demo_room() -> Room:
 def demo_scans() -> list[DemoScanSeed]:
     source = ResultSource(kind=SourceKind.MOCK, label="Demo result")
     definitions = [
-        (ObservationType.LOOSE_RUG, 4, RoomZone.FLOOR_CENTER, (170, 620, 610, 900), "Secure or remove the loose rug."),
-        (ObservationType.CLUTTER, 3, RoomZone.FLOOR_LEFT, (20, 560, 250, 920), "Clear a wide walking path."),
-        (ObservationType.CABLE, 3, RoomZone.FLOOR_BACK, (520, 680, 940, 790), "Move or cover the cable."),
-        (ObservationType.POOR_LIGHTING, 2, RoomZone.WALL_RIGHT, (720, 40, 980, 390), "Add a brighter, easy-to-reach light."),
-        (ObservationType.UNSTABLE_FURNITURE, 3, RoomZone.WALL_LEFT, (40, 180, 330, 680), "Check and stabilize the furniture."),
+        (ObservationType.LOOSE_RUG, 4, RoomZone.FLOOR_CENTER, (170, 640, 650, 965), "Secure or remove the loose rug."),
+        (ObservationType.CLUTTER, 3, RoomZone.FLOOR_LEFT, (40, 615, 295, 905), "Clear a wide walking path."),
+        (ObservationType.CABLE, 3, RoomZone.FLOOR_BACK, (490, 670, 945, 845), "Move or cover the cable."),
+        (ObservationType.POOR_LIGHTING, 2, RoomZone.WALL_RIGHT, (750, 0, 955, 410), "Add a brighter, easy-to-reach light."),
+        (ObservationType.UNSTABLE_FURNITURE, 3, RoomZone.WALL_LEFT, (88, 90, 268, 645), "Check and stabilize the furniture."),
     ]
     cluttered: list[Observation] = []
     for index, (kind, severity, position, coords, fix) in enumerate(definitions, start=1):
@@ -111,7 +111,7 @@ def demo_scans() -> list[DemoScanSeed]:
                 fingerprint=_fingerprint(kind, position, bbox),
             )
         )
-    safe_box = BoundingBox(x1=700, y1=50, x2=980, y2=370)
+    safe_box = BoundingBox(x1=830, y1=60, x2=955, y2=370)
     safe = Observation(
         id=UUID("00000000-0000-4000-8000-000000000401"),
         scan_id=DEMO_SAFE_SCAN_ID,

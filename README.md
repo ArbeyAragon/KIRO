@@ -216,7 +216,7 @@ Task 19 verifies every route at 375×812, 768×1024, and 1440×900. The mobile a
 
 - **Approximate layout:** the 3D room is generic coarse-zone visualization, not reconstruction, measured geometry, or a digital twin.
 - **Open observations index:** an illustrative weighted count from 0–100; it is not a fall-risk probability, inspection, or safety certification.
-- **Sample illustrations:** the bundled `room_safe.png` and `room_cluttered.png` are paired illustrated demo rooms generated from editable SVG sources, with objects aligned to the pinned bounding boxes. They remain illustrative and are not evidence about a real home.
+- **Sample illustrations:** the bundled `room_safe.jpg` and `room_cluttered.jpg` are paired photorealistic demo rooms generated with AI (1536×1024), with objects aligned to the pinned bounding boxes. They are demo assets, not photos of a real home, and are not evidence about one.
 - **Browser speech privacy:** read-aloud and dictation are planned in Task 14.2 and are not currently implemented. If browser speech recognition is enabled later, the browser vendor may process audio; Guardian Circle must not send audio to its backend.
 - **Bedrock pending:** Nova model IDs and configuration were researched, but Task 13 is unchecked. There is no real Strands/Bedrock provider and no paid AWS inference has been run.
 - **No authentication:** the public MVP has one seeded Senior and client-asserted actor roles. Do not enter real private care data.

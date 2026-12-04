@@ -118,7 +118,7 @@
     "title": "SafeHome Scan",
     "intro": "Review possible room hazards, then choose what needs action.",
     "chooseRoomPhoto": "Choose a room photo",
-    "chooseRoomPhotoDescription": "Use an illustrated demo room or upload your own photo.",
+    "chooseRoomPhotoDescription": "Use a demo room or upload your own photo.",
     "room": "Room",
     "samples": "Demo rooms",
     "useSample": "Analyze {{name}}",

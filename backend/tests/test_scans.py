@@ -7,7 +7,7 @@ from fastapi.testclient import TestClient
 from app.config import Settings
 from app.main import create_app
 
-_SAMPLE = Path(__file__).resolve().parents[1] / "app" / "mock" / "samples" / "room_cluttered.png"
+_SAMPLE = Path(__file__).resolve().parents[1] / "app" / "mock" / "samples" / "room_cluttered.jpg"
 
 
 class InvalidBoxAnalyzer:
@@ -89,7 +89,7 @@ def test_valid_upload_is_stored_with_uuid_and_can_create_explicit_action(tmp_pat
     response = client.post(
         f"/api/rooms/{room_id}/scans",
         data={"lang": "en"},
-        files={"file": ("user-controlled-name.png", image, "image/png")},
+        files={"file": ("user-controlled-name.jpg", image, "image/jpeg")},
     )
 
     assert response.status_code == 200, response.text
@@ -156,7 +156,7 @@ def test_invalid_live_bbox_becomes_labelled_fallback_not_partial_live(tmp_path) 
 
     response = client.post(
         f"/api/rooms/{room_id}/scans",
-        files={"file": ("room.png", _SAMPLE.read_bytes(), "image/png")},
+        files={"file": ("room.jpg", _SAMPLE.read_bytes(), "image/jpeg")},
     )
 
     assert response.status_code == 200
@@ -171,16 +171,14 @@ def test_invalid_live_bbox_becomes_labelled_fallback_not_partial_live(tmp_path) 
     assert all(item["bbox"]["x1"] < item["bbox"]["x2"] for item in body["observations"])
 
 
-def test_demo_sample_endpoints_serve_illustrated_png_rooms(tmp_path) -> None:
+def test_demo_sample_endpoints_serve_photorealistic_jpg_rooms(tmp_path) -> None:
     client = make_client(tmp_path)
 
     cluttered = client.get("/api/scan/samples/room_cluttered/image")
     safe = client.get("/api/scan/samples/room_safe/image")
 
     assert cluttered.status_code == safe.status_code == 200
-    assert cluttered.headers["content-type"].startswith("image/png")
-    assert safe.headers["content-type"].startswith("image/png")
-    assert cluttered.content.startswith(b"\x89PNG\r\n\x1a\n")
-    assert safe.content.startswith(b"\x89PNG\r\n\x1a\n")
-    assert int.from_bytes(cluttered.content[16:20], "big") == 1600
-    assert int.from_bytes(cluttered.content[20:24], "big") == 1000
+    assert cluttered.headers["content-type"].startswith("image/jpeg")
+    assert safe.headers["content-type"].startswith("image/jpeg")
+    assert cluttered.content.startswith(b"\xff\xd8\xff")
+    assert safe.content.startswith(b"\xff\xd8\xff")
