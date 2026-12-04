@@ -65,12 +65,12 @@ describe("Guardian Circle shell", () => {
     ["/scam", "Scam Shield"],
     ["/scan", "SafeHome Scan"],
     ["/dashboard", "Care Dashboard"],
-  ])("renders a cold direct entry at %s", (path, heading) => {
+  ])("renders a cold direct entry at %s", async (path, heading) => {
     window.history.replaceState({}, "", path);
 
     render(<App />);
 
-    expect(screen.getByRole("heading", { name: heading })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: heading })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "SOS – Ask for help" })).toBeVisible();
   });
 

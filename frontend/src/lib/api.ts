@@ -41,6 +41,52 @@ export interface ActionResponse {
   kind: string;
 }
 
+export interface RoomResponse {
+  id: string;
+  name: string;
+  senior_id: string;
+  created_at: string;
+  is_seed: boolean;
+}
+
+export interface SampleImageResponse {
+  id: string;
+  name: string;
+  image_url: string;
+}
+
+export interface BoundingBoxResponse {
+  x1: number;
+  y1: number;
+  x2: number;
+  y2: number;
+}
+
+export interface ObservationResponse {
+  id: string;
+  scan_id: string;
+  type: string;
+  severity: number;
+  position: string;
+  bbox: BoundingBoxResponse;
+  fix: string;
+  fingerprint: string;
+}
+
+export interface ScanSummaryResponse {
+  id: string;
+  room_id: string;
+  previous_scan_id: string | null;
+  image_path: string;
+  open_observations_index: number;
+  source: ResultSource;
+  created_at: string;
+}
+
+export interface ScanDetailResponse extends ScanSummaryResponse {
+  observations: ObservationResponse[];
+}
+
 export async function apiGet<T>(path: string): Promise<T> {
   const response = await fetch(`${API_BASE_URL}${path}`, {
     headers: { Accept: "application/json" },
@@ -66,6 +112,18 @@ export async function apiPost<T>(
     },
     body: body === undefined ? undefined : JSON.stringify(body),
     signal,
+  });
+  if (!response.ok) {
+    throw new Error(`Request failed with status ${response.status}`);
+  }
+  return (await response.json()) as T;
+}
+
+export async function apiPostForm<T>(path: string, body: FormData): Promise<T> {
+  const response = await fetch(`${API_BASE_URL}${path}`, {
+    method: "POST",
+    headers: { Accept: "application/json" },
+    body,
   });
   if (!response.ok) {
     throw new Error(`Request failed with status ${response.status}`);

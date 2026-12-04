@@ -80,7 +80,7 @@ Scope: 36-hour hackathon MVP. MOCK_MODE is the default locally; real Bedrock Nov
   - **Tests added:** valid samples/uploads, spoofed extension, unsupported/oversize, unknown Room, stable persistence, valid Source and no Action creation. Invalid Nova JSON/bbox becomes labelled fallback, never a partial live scan.
   - _Requirements: 3.1-3.4, 3.7-3.10, 6.2-6.7_
 
-- [ ] 10. Photo markers and Approximate room layout UI
+- [x] 10. Photo markers and Approximate room layout UI
   - Build SafeHome page with Room selection, sample picker/upload, Source/fallback UI, Open observations index/disclaimer and accessible Observation list.
   - Add SVG `viewBox="0 0 1000 1000"` numbered boxes/markers over the uploaded photo.
   - Add react-three-fiber **Approximate room layout** with matching Observation numbers and coarse zone placement. Never use reconstruction, digital twin or safety certification copy.
