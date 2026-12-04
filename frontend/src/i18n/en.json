@@ -97,6 +97,46 @@
     "actionCreated": "Added to the Action Board.",
     "actionFailed": "The Action was not created. Try again."
   },
+  "dashboard": {
+    "title": "Care Dashboard",
+    "intro": "Turn observations into assigned work and verified outcomes.",
+    "refresh": "Refresh",
+    "actionBoard": "Action Board",
+    "column": { "pending": "Pending", "resolved": "Resolved", "verified": "Verified" },
+    "status": {
+      "detected": "Detected",
+      "confirmed": "Confirmed",
+      "assigned": "Assigned",
+      "resolved": "Resolved – awaiting verification",
+      "verified": "Verified",
+      "dismissed": "Dismissed"
+    },
+    "transition": {
+      "confirmed": "Confirm",
+      "dismissed": "Dismiss",
+      "assigned": "Assign",
+      "resolved": "Mark resolved",
+      "verified": "Verify"
+    },
+    "type": "Type",
+    "assignee": "Assignee",
+    "unassigned": "Not assigned",
+    "updated": "Updated",
+    "viewSource": "View source",
+    "viewHistory": "View history",
+    "rescanRequired": "A same-room re-scan is required to verify this observation.",
+    "emptyColumn": "No Actions in this column.",
+    "alerts": "Alerts feed",
+    "emptyAlerts": "No recent alerts.",
+    "historyTitle": "History: {{title}}",
+    "confirmTransition": "Confirm status: {{status}}",
+    "note": "Note",
+    "cancel": "Cancel",
+    "confirm": "Confirm change",
+    "close": "Close",
+    "loadFailed": "We could not load the dashboard. Try again.",
+    "transitionFailed": "The Action was not changed. Review the required information and try again."
+  },
   "placeholder": {
     "scam": "Scam Shield is coming next.",
     "scan": "SafeHome Scan is coming next.",

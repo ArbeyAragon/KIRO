@@ -37,8 +37,47 @@ export interface ScamCheckResponse {
 
 export interface ActionResponse {
   id: string;
+  senior_id: string;
+  status: ActionStatus;
+  kind: "hazard" | "scam";
+  source_type: "observation" | "scam_check" | "demo";
+  source_id: string;
+  title: string;
+  assignee: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export type ActionStatus =
+  | "detected"
+  | "confirmed"
+  | "assigned"
+  | "resolved"
+  | "verified"
+  | "dismissed";
+
+export interface ActionHistoryResponse {
+  id: number;
+  action_id: string;
+  event: string;
+  from_status: ActionStatus | null;
+  to_status: ActionStatus;
+  actor_type: string;
+  note: string | null;
+  evidence_scan_id: string | null;
+  created_at: string;
+}
+
+export interface ActionDetailResponse extends ActionResponse {
+  history: ActionHistoryResponse[];
+}
+
+export interface CareAlertResponse {
+  id: number;
+  type: string;
+  message: string;
   status: string;
-  kind: string;
+  created_at: string;
 }
 
 export interface RoomResponse {

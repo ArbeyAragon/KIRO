@@ -90,7 +90,7 @@ Scope: 36-hour hackathon MVP. MOCK_MODE is the default locally; real Bedrock Nov
   - **Demo:** analyze cluttered sample, see five matching markers, index 51, create one detected Action.
   - _Requirements: 3.5-3.10, 4.1, 8.5_
 
-- [ ] 11. Care Dashboard Action Board and Alerts feed
+- [x] 11. Care Dashboard Action Board and Alerts feed
   - Replace dashboard placeholder with Pending, Resolved and Verified columns plus existing newest-first Alerts feed.
   - Cards show exact status, kind, assignee, age, source link and valid next actions. Detail view shows immutable ordered history and confirmation dialogs.
   - Add assignment/resolve/Scam verification flows; hazard verification remains re-scan only.

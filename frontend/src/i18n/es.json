@@ -97,6 +97,46 @@
     "actionCreated": "Se agregó al panel de acciones.",
     "actionFailed": "La acción no se creó. Inténtalo de nuevo."
   },
+  "dashboard": {
+    "title": "Panel de cuidado",
+    "intro": "Convierte observaciones en trabajo asignado y resultados verificados.",
+    "refresh": "Actualizar",
+    "actionBoard": "Panel de acciones",
+    "column": { "pending": "Pendientes", "resolved": "Resueltas", "verified": "Verificadas" },
+    "status": {
+      "detected": "Detectada",
+      "confirmed": "Confirmada",
+      "assigned": "Asignada",
+      "resolved": "Resuelta – pendiente de verificación",
+      "verified": "Verificada",
+      "dismissed": "Descartada"
+    },
+    "transition": {
+      "confirmed": "Confirmar",
+      "dismissed": "Descartar",
+      "assigned": "Asignar",
+      "resolved": "Marcar como resuelta",
+      "verified": "Verificar"
+    },
+    "type": "Tipo",
+    "assignee": "Responsable",
+    "unassigned": "Sin asignar",
+    "updated": "Actualizada",
+    "viewSource": "Ver origen",
+    "viewHistory": "Ver historial",
+    "rescanRequired": "Se necesita volver a escanear la misma habitación para verificar esta observación.",
+    "emptyColumn": "No hay acciones en esta columna.",
+    "alerts": "Alertas",
+    "emptyAlerts": "No hay alertas recientes.",
+    "historyTitle": "Historial: {{title}}",
+    "confirmTransition": "Confirmar estado: {{status}}",
+    "note": "Nota",
+    "cancel": "Cancelar",
+    "confirm": "Confirmar cambio",
+    "close": "Cerrar",
+    "loadFailed": "No pudimos cargar el panel. Inténtalo de nuevo.",
+    "transitionFailed": "La acción no cambió. Revisa la información e inténtalo de nuevo."
+  },
   "placeholder": {
     "scam": "El escudo contra estafas estará listo pronto.",
     "scan": "La revisión del hogar estará lista pronto.",

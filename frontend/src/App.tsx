@@ -2,7 +2,6 @@ import { lazy, Suspense } from "react";
 import { BrowserRouter, Route, Routes } from "react-router-dom";
 
 import { Layout } from "./components/Layout";
-import { PlaceholderPage } from "./pages/PlaceholderPage";
 import { SeniorHome } from "./pages/SeniorHome";
 import "./styles/tokens.css";
 
@@ -13,6 +12,10 @@ const SafeHomeScan = lazy(() =>
   import("./pages/SafeHomeScan").then((module) => ({ default: module.SafeHomeScan })),
 );
 
+const CareDashboard = lazy(() =>
+  import("./pages/CareDashboard").then((module) => ({ default: module.CareDashboard })),
+);
+
 export function AppRoutes() {
   return (
     <Suspense fallback={<p role="status">Loading Guardian Circle…</p>}>
@@ -21,12 +24,7 @@ export function AppRoutes() {
           <Route index element={<SeniorHome />} />
           <Route path="scam" element={<ScamShield />} />
           <Route path="scan" element={<SafeHomeScan />} />
-          <Route
-            path="dashboard"
-            element={
-              <PlaceholderPage titleKey="nav.dashboard" bodyKey="placeholder.dashboard" />
-            }
-          />
+          <Route path="dashboard" element={<CareDashboard />} />
         </Route>
       </Routes>
     </Suspense>

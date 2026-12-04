@@ -548,3 +548,148 @@ select:focus-visible {
   border: 0.1rem solid var(--color-border);
   border-radius: 0.5rem;
 }
+
+.dashboard-title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.dashboard-title-row button,
+.action-card button,
+.history-dialog button {
+  padding: 0.65rem 1rem;
+  border: 0.125rem solid var(--color-border);
+  border-radius: 0.65rem;
+  color: var(--color-text);
+  background: var(--color-surface);
+  font-weight: 800;
+}
+
+.action-board {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.action-column {
+  min-width: 0;
+  padding: 1rem;
+  border: 0.125rem solid var(--color-border);
+  border-radius: 0.75rem;
+  background: var(--color-background);
+}
+
+.action-card {
+  display: grid;
+  gap: 0.65rem;
+  margin-bottom: 1rem;
+  padding: 1rem;
+  border: 0.125rem solid var(--color-border);
+  border-radius: 0.75rem;
+  background: var(--color-surface);
+  box-shadow: var(--shadow-card);
+}
+
+.action-card h4,
+.action-card p {
+  margin: 0;
+}
+
+.action-status {
+  width: fit-content;
+  padding: 0.25rem 0.5rem;
+  border: 0.1rem solid var(--color-border);
+  border-radius: 999px;
+  font-size: 1rem;
+  font-weight: 800;
+}
+
+.action-card dl {
+  margin: 0;
+}
+
+.action-card dl div {
+  display: grid;
+  grid-template-columns: 6rem 1fr;
+  gap: 0.5rem;
+}
+
+.action-card dt {
+  font-weight: 800;
+}
+
+.action-card dd {
+  margin: 0;
+}
+
+.action-card-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.action-card .danger-outline {
+  border-color: #a5161d;
+}
+
+.verification-note {
+  padding: 0.65rem;
+  border-left: 0.3rem solid var(--color-primary);
+  background: var(--color-background);
+}
+
+.alert-feed {
+  display: grid;
+  gap: 0.75rem;
+  padding-left: 1.5rem;
+}
+
+.alert-feed li {
+  display: grid;
+  gap: 0.25rem;
+  padding: 0.75rem;
+  border-bottom: 0.1rem solid var(--color-border);
+}
+
+.alert-feed time,
+.history-dialog time {
+  font-size: 1rem;
+}
+
+.history-dialog {
+  width: min(100%, 38rem);
+  max-height: calc(100vh - 2rem);
+  overflow: auto;
+  padding: 1.5rem;
+  border: 0.2rem solid var(--color-border);
+  border-radius: 1rem;
+  color: var(--color-text);
+  background: var(--color-surface);
+}
+
+.history-dialog label {
+  display: grid;
+  gap: 0.4rem;
+  margin-block: 1rem;
+  font-weight: 800;
+}
+
+.history-dialog input,
+.history-dialog textarea {
+  width: 100%;
+  min-height: var(--touch-target-min);
+  padding: 0.65rem;
+  border: 0.125rem solid var(--color-border);
+  border-radius: 0.5rem;
+  color: var(--color-text);
+  background: var(--color-surface);
+}
+
+@media (max-width: 54rem) {
+  .action-board {
+    grid-template-columns: 1fr;
+  }
+}
